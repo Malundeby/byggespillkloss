@@ -1,10 +1,13 @@
 # Byggespillkloss
 
-Ludvigs byggespill. Man starter på land, går ut i vannet, legger flate klosser, bygger hus med vegger, dør og vinduer, innreder med møbler og husdyr, og bygger en båt som kan seile til øya.
+Ludvigs byggespill i 3D, sett ovenfra som i The Sims. Man starter på land, går ut i vannet, drar opp store flate plater og hus, setter inn dør og vinduer, bygger gjerder, innreder, får husdyr og bygger en båt med seil og propell.
 
-Alt ligger i `index.html`, uten byggesteg og uten bildefiler. Åpne fila i en nettleser for å prøve spillet.
+Ingen byggesteg. Åpne `index.html` i en nettleser.
 
-* Grafikken er egen pikselgrafikk som tegnes i kode (se `KLOSS`, `MOBEL`, `DYR` og `gutt`).
-* Et hus er klossegulv som er helt omringet av vegger, med minst én dør (`regnUt`).
-* Spillet lagres på enheten i localStorage (`byggespillkloss_v1`).
-* Koden må virke på iOS 12. Ikke bruk `?.`, `??`, CSS `inset`, `gap` i flex eller PointerEvent.
+* `modeller.js`: gutten, dyrene, møblene, båten, trærne og materialene. Alt er laget i kode.
+* `spill.js`: landskap, vann, bygging, kamera og styring. Plater er rektangler, vegger og gjerder står på kantene mellom ruter (`S.kant`), og et hus er gulv som er omringet av vegger med minst én dør (`regnUt`).
+* `lib/three.min.js`: samme versjon som i ludvigr, fordi den virker på iOS 12.
+* Spillet lagres på enheten i localStorage (`byggespillkloss_v2`).
+* Koden må virke på iOS 12. Ikke bruk `?.`, `??`, CSS `inset`, `gap` i flex eller PointerEvent. Spillet senker kvaliteten selv hvis det går tregt, og `?lett` starter i lett modus.
+
+`main` publiseres automatisk til byggespillkloss.vercel.app. En kopi ligger i mappen `byggespillkloss/` i ludvigr-repoet (ludvigr.vercel.app/byggespillkloss/), så spillet også virker uten nett der. Kopier `index.html`, `modeller.js`, `spill.js` og `lib/` dit ved hver ny versjon.
