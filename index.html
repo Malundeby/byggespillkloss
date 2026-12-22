@@ -28,7 +28,7 @@
   .rad button span { pointer-events: none; }
   .rad button.paa { background: #ffd9a0; box-shadow: inset 0 0 0 2px #ee8130; }
   .rad button.laast { opacity: .35; }
-  #ting button { width: 64px; }
+  #ting button { width: 71px; }
   @media (max-width: 700px) { .rad button, #ting button { width: 56px; height: 62px; font-size: 9px; } .rad button canvas { width: 41px; height: 41px; } #oppdrag { font-size: 14px; padding: 10px 12px; } }
   .pad { position: fixed; z-index: 4; bottom: 190px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.3); box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); touch-action: none; }
   #spak { left: 14px; } #kpad { right: 14px; }
@@ -36,6 +36,7 @@
   #zoom { position: fixed; z-index: 4; right: 14px; bottom: 312px; width: 112px; display: flex; justify-content: space-between; }
   #zoom button { width: 52px; height: 46px; font-size: 26px; line-height: 40px; }
   #handling { position: fixed; z-index: 5; left: 50%; bottom: 190px; transform: translateX(-50%); font-size: 18px; padding: 15px 24px; background: #f0782a; color: #fff; white-space: nowrap; }
+  #kjor { position: fixed; z-index: 5; left: 50%; bottom: 254px; transform: translateX(-50%); font-size: 18px; padding: 15px 30px; background: #2f7d6b; color: #fff; white-space: nowrap; }
   #toast { position: fixed; z-index: 6; left: 50%; top: 74px; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%); width: -webkit-max-content; width: max-content; max-width: 90vw; padding: 13px 22px; font-size: 19px; text-align: center; pointer-events: none; transition: opacity .25s; background: #21405a; color: #fff; }
   #maal { position: fixed; z-index: 6; left: 0; top: 0; padding: 6px 14px; font-size: 22px; pointer-events: none; background: #21405a; color: #fff; border-radius: 12px; }
   #start, #valg { position: fixed; z-index: 10; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
@@ -58,7 +59,7 @@
 <div id="spak" class="pad hidden"><div class="knott">🚶</div></div>
 <div id="kpad" class="pad hidden"><div class="knott">🎥</div></div>
 <div id="zoom" class="hidden"><button id="inn" class="kort" aria-label="Nærmere">+</button><button id="ut" class="kort" aria-label="Lenger unna">−</button></div>
-<button id="handling" class="kort hidden"></button>
+<button id="handling" class="kort hidden"></button><button id="kjor" class="kort hidden"></button>
 <div id="bunn" class="hidden"><div id="ting" class="kort rad"></div><div id="faner" class="kort rad"></div></div>
 <div id="toast" class="kort" style="opacity:0"></div><div id="maal" class="hidden"></div>
 <div id="start"><h1>Byggespillkloss</h1><button id="startknapp" class="stor">START</button></div>
