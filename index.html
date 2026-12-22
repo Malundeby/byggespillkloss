@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Byggespillkloss</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f7fb8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #2f7fb8; color: #4a2a14;
+    font-family: "Trebuchet MS", system-ui, sans-serif; font-weight: bold;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  .hidden { display: none !important; }
+  #c { position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; touch-action: none; }
+  button { font: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+  canvas { display: block; }
+
+  /* treramme rundt alle paneler */
+  .tre { background: #f6d59a; border: 3px solid #5b3018;
+    box-shadow: inset 0 0 0 3px #c97f3c, 0 3px 0 #0004; }
+  #topp { position: fixed; z-index: 5; top: 8px; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; align-items: flex-start; pointer-events: none; }
+  #topp > * { pointer-events: auto; }
+  .liten { min-width: 46px; height: 46px; font-size: 20px; padding: 0 8px; line-height: 38px; text-align: center; text-decoration: none; color: #4a2a14; flex: none; }
+  #oppdrag { flex: 1 1 auto; max-width: 560px; margin: 0 auto; padding: 9px 12px; min-height: 46px; font-size: 16px; line-height: 1.25; text-align: center; }
+  #oppdrag i { font-style: normal; color: #a8480f; }
+  #topp .liten { margin: 0 6px 0 0; }
+  #topp #meny { margin: 0 0 0 6px; }
+
+  #bunn { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; padding: 0 6px 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .rad { display: flex; width: max-content; max-width: 100%; margin: 6px auto 0; padding: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; pointer-events: auto; touch-action: pan-x; }
+  .rad button { flex: none; width: 62px; height: 62px; margin: 0 2px; background: #e9b877; border: 2px solid #a8642c; font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 2px 0 4px; touch-action: pan-x; }
+  .rad button span { pointer-events: none; }
+  .rad button canvas { image-rendering: pixelated; margin: auto; pointer-events: none; }
+  .rad button.paa { background: #fff3c9; border-color: #d2331f; box-shadow: 0 0 0 2px #d2331f; }
+  .rad button.laast { opacity: .45; }
+  @media (max-width: 480px) { .rad button { width: 48px; height: 56px; font-size: 9px; margin: 0 1px; } .rad { padding: 5px; } #oppdrag { font-size: 14px; } }
+
+  #spak { position: fixed; z-index: 4; left: 16px; bottom: 175px; width: 116px; height: 116px; border-radius: 50%; background: #ffffff38; border: 3px solid #ffffff88; touch-action: none; }
+  #knott { position: absolute; left: 32px; top: 32px; width: 46px; height: 46px; border-radius: 50%; background: #fff3c9; border: 3px solid #5b3018; pointer-events: none; }
+  #handling { position: fixed; z-index: 5; right: 14px; bottom: 190px; font-size: 19px; padding: 14px 18px; background: #ffe08a; }
+  #toast { position: fixed; z-index: 6; left: 50%; top: 72px; top: calc(72px + env(safe-area-inset-top)); width: max-content; transform: translateX(-50%); max-width: 90vw; padding: 13px 20px; font-size: 20px; text-align: center; pointer-events: none; transition: opacity .25s; }
+  #start, #valg { position: fixed; z-index: 10; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #valg { background: #0007; }
+  #logo { image-rendering: pixelated; width: 94vw; max-width: 780px; }
+  .stor { font-size: 28px; padding: 16px 44px; margin-top: 30px; background: #ffe08a; }
+  #valg .tre { padding: 22px; font-size: 20px; }
+  #valg button { display: block; width: 260px; padding: 14px; margin: 12px auto 0; background: #e9b877; border: 2px solid #a8642c; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="topp" class="hidden">
+  <a id="hjem" class="tre liten hidden" href="/" aria-label="Til Ludvigs sider">🏠</a>
+  <button id="les" class="tre liten" aria-label="Les opp">🔊</button>
+  <div id="oppdrag" class="tre"></div>
+  <button id="meny" class="tre liten" aria-label="Meny">⚙️</button>
+</div>
+<div id="spak" class="hidden"><div id="knott"></div></div>
+<button id="handling" class="tre hidden"></button>
+<div id="bunn" class="hidden"><div id="ting" class="tre rad"></div><div id="faner" class="tre rad"></div></div>
+<div id="toast" class="tre" style="opacity:0"></div>
+<div id="start"><canvas id="logo"></canvas><button id="startknapp" class="tre stor">START</button></div>
+<div id="valg" class="hidden"><div class="tre">
+  <button id="v-lyd">LYD: PÅ</button>
+  <button id="v-ny">START PÅ NYTT</button>
+  <button id="v-lukk">TILBAKE</button>
+</div></div>
+<script>
+'use strict';
+/* Byggespillkloss. Alt tegnes i kode, ingen bildefiler. Må virke på iOS 12: ikke bruk ?. ?? inset, flex gap eller PointerEvent. */
+var T = 16, MB = 62, MH = 40, PX = MB * T, PY = MH * T;
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('c'), g = cv.getContext('2d');
+var LAGER = 'byggespillkloss_v1';
+
+/* ---------- Små tegnehjelpere ---------- */
+function lerret(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function tegn(w, h, fn) { var c = lerret(w, h), x = c.getContext('2d'); fn(function (f, a, b, d, e) { x.fillStyle = f; x.fillRect(a, b, d, e); }, x); return c; }
+function kontur(c, farge) { // mørk kant rundt figuren
+  var o = lerret(c.width + 2, c.height + 2), x = o.getContext('2d');
+  [[0, 1], [2, 1], [1, 0], [1, 2]].forEach(function (p) { x.drawImage(c, p[0], p[1]); });
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = farge || '#3a1f1a'; x.fillRect(0, 0, o.width, o.height);
+  x.globalCompositeOperation = 'source-over'; x.drawImage(c, 1, 1); return o;
+}
+function figur(rader, pal) {
+  return kontur(tegn(rader[0].length, rader.length, function (r) {
+    rader.forEach(function (l, y) { for (var x = 0; x < l.length; x++) if (pal[l[x]]) r(pal[l[x]], x, y, 1, 1); });
+  }));
+}
+function speil(c) { var o = lerret(c.width, c.height), x = o.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return o; }
+function tilf(a, b) { var n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); }
+
+/* ---------- Gutten ---------- */
+var GP = { h: '#8a4b22', H: '#b8703a', s: '#ffd0a0', S: '#e5a272', e: '#2b1a2e', p: '#f79a84', r: '#e2503a', R: '#ffd34d', b: '#3f62b5', B: '#2f4a90', k: '#5b3018' };
+var HODE_N = ['...hhhhhh...', '..hhHHhhhh..', '.hhHhhhhhhh.', '.hhhhhhhhhh.', '.hhshhsshhh.', '.hssssssssh.', '.ssessssess.', '.ssessssess.', '.sspsssspss.', '..ssssssss..', '...ssSSss...', '..rrrrrrrr..', '.srrrrrrrrs.', '.srRRRRRRrs.', '.s.rrrrrr.s.', '...bbbbbb...', '...bbBBbb...'];
+var HODE_O = ['...hhhhhh...', '..hhhHHhhh..', '.hhhHHhhhhh.', '.hhhhhhhhhh.', '.hhhhhhhhhh.', '.hhhhhhhhhh.', '.hhhhhhhhhh.', '.shhhhhhhhs.', '..hhhhhhhh..', '..shhhhhhs..', '...ssSSss...', '..rrrrrrrr..', '.srrrrrrrrs.', '.srRRRRRRrs.', '.s.rrrrrr.s.', '...bbbbbb...', '...bbBBbb...'];
+var HODE_S = ['...hhhhhh...', '..hhHHhhhh..', '.hhHhhhhhhh.', '.hhhhhhhhhh.', '.hhhhhsshhh.', '.hhhhsssss..', '.hhsssseses.', '.hhsssseses.', '..hsssspsss.', '..ssssssss..', '...ssSSss...', '...rrrrrr...', '...rrssrr...', '...RRssRR...', '...rrssrr...', '...bbbbbb...', '...bbbbbb...'];
+var BEIN = [['...bb..bb...', '...bb..bb...', '...kk..kk...'], ['...bb..bb...', '...bb..kk...', '...kk.......'], ['...bb..bb...', '...kk..bb...', '.......kk...']];
+var gutt = {};
+[['n', HODE_N], ['o', HODE_O], ['h', HODE_S]].forEach(function (d) { gutt[d[0]] = BEIN.map(function (b) { return figur(d[1].concat(b), GP); }); });
+gutt.v = gutt.h.map(speil);
+
+/* ---------- Dyr ---------- */
+var DYR = {
+  katt: { navn: 'KATT', lyd: 'MJAU!', f: 720, c: figur(['.........o.o', 'oo.......ooo', '.o.......oeo', '.o..ooooowwp', '.ooooOooooww', '..oOooOooww.', '..oooooooo..', '..o.o..o.o..', '..w.w..w.w..'], { o: '#f09a3e', O: '#c96f22', w: '#fff3df', e: '#2b1a2e', p: '#f08080' }) },
+  hund: { navn: 'HUND', lyd: 'VOFF!', f: 240, c: figur(['.........bb..', 'w.......bwww.', 'w.......bwewk', '.w......bwwww', '.wwwbbwwwwrr.', '..wbbbwwwww..', '..wwbwwwwww..', '..ww.w.ww.w..', '..w..w.w..w..', '..w..w.w..w..'], { w: '#fff6e6', b: '#8a4b22', e: '#2b1a2e', k: '#2b1a2e', r: '#d2331f' }) },
+  kanin: { navn: 'KANIN', lyd: 'SNUS SNUS', f: 900, c: figur(['.....g.g..', '.....gpg..', '.....g.g..', '....ggggg.', '.gg.ggegg.', 'wgggggggp.', 'wggggggg..', '.ggggggg..', '..gg..gg..'], { g: '#c9c2d6', p: '#f5a3b5', w: '#ffffff', e: '#2b1a2e' }) },
+  hone: { navn: 'HØNE', lyd: 'KLUKK KLUKK', f: 520, c: figur(['.......rr..', '......www..', 'w.....wewy.', 'ww...wwwr..', 'wwwwwwww...', '.wwWWwww...', '..wwwww....', '...y.y.....', '...y.y.....'], { w: '#ffffff', W: '#d9d3e6', r: '#d2331f', y: '#f2a52c', e: '#2b1a2e' }) },
+  papegoye: { navn: 'PAPEGØYE', lyd: 'KLOSS! KLOSS!', f: 1200, laast: 'skatt', c: figur(['.....rrr...', '....rrwey..', '....rrrryy.', '...rrrrr...', '..gBrrr....', '.bbgrrr....', 'bbbyrr.....', 'bb..y.y....'], { r: '#e2352b', w: '#ffffff', e: '#2b1a2e', y: '#ffc93c', g: '#48b04a', b: '#2f6fd6', B: '#5b98ee' }) }
+};
+Object.keys(DYR).forEach(function (k) { DYR[k].cv = speil(DYR[k].c); });
+
+/* ---------- Klosser og vegger ---------- */
+var KLOSS = [
+  { navn: 'RØD', f: ['#e2503a', '#ff8566', '#a62f27'] }, { navn: 'BLÅ', f: ['#3f7fd8', '#7db4f5', '#27549c'] },
+  { navn: 'GUL', f: ['#f5bd3a', '#ffe287', '#bd7f1c'] }, { navn: 'GRØNN', f: ['#58b04c', '#94db77', '#357536'] },
+  { navn: 'HVIT', f: ['#ece4d6', '#ffffff', '#b0a295'] }, { navn: 'TRE', f: ['#c98a4e', '#e8b67c', '#8a5529'] },
+  { navn: 'GULL', f: ['#ffcf3f', '#fff6b8', '#c47d12'], laast: 'skatt' }
+];
+KLOSS.forEach(function (k) {
+  var f = k.f;
+  k.flate = tegn(16, 16, function (r) { r(f[0], 0, 0, 16, 16); r(f[1], 0, 0, 16, 1); r(f[1], 0, 0, 1, 16); r(f[2], 0, 15, 16, 1); r(f[2], 15, 0, 1, 16);
+    [[3, 3], [10, 3], [3, 10], [10, 10]].forEach(function (p) { r(f[2], p[0], p[1] + 1, 4, 3); r(f[1], p[0], p[1], 3, 3); }); });
+  k.kant = tegn(16, 5, function (r) { r(f[2], 0, 0, 16, 5); r('#0003', 0, 3, 16, 2); r('#0002', 15, 0, 1, 5); });
+  k.topp = tegn(16, 16, function (r) { r(f[1], 0, 0, 16, 16); r(f[0], 1, 1, 14, 14); r(f[1], 5, 4, 5, 5); r(f[2], 5, 9, 6, 1); r(f[2], 10, 5, 1, 5); });
+  k.front = tegn(16, 16, function (r) { r(f[0], 0, 0, 16, 16);
+    for (var y = 0; y < 4; y++) { r(f[2], 0, y * 4 + 3, 16, 1); r(f[1], 0, y * 4, 16, 1); r(f[2], (y % 2 ? 4 : 11), y * 4, 1, 4); } r('#0002', 0, 14, 16, 2); });
+  k.vindu = tegn(16, 16, function (r, x) { x.drawImage(k.front, 0, 0); r('#5b3018', 2, 2, 12, 11); r('#fff3df', 3, 3, 10, 9); r('#8fdcff', 4, 4, 8, 7); r('#d8f6ff', 5, 5, 2, 3); r('#fff3df', 7, 4, 2, 7); r('#c98a4e', 1, 12, 14, 2); });
+  k.dor = tegn(16, 16, function (r, x) { x.drawImage(k.front, 0, 0); r('#5b3018', 2, 0, 12, 16); r('#a8642c', 3, 1, 10, 15); r('#c98a4e', 4, 2, 8, 6); r('#c98a4e', 4, 9, 8, 6); r('#ffd34d', 11, 8, 2, 2); });
+  k.dorAapen = tegn(16, 16, function (r, x) { x.drawImage(k.front, 0, 0); x.clearRect(3, 1, 10, 15); r('#5b3018', 2, 0, 1, 16); r('#5b3018', 13, 0, 1, 16); r('#5b3018', 2, 0, 12, 1); });
+});
+var tak = [0, 1].map(function (lys) { var f = lys ? ['#c9553c', '#e67d5a', '#93352c'] : ['#a83f33', '#c9553c', '#742727'];
+  return tegn(16, 16, function (r) { for (var y = 0; y < 4; y++) { r(f[0], 0, y * 4, 16, 4); r(f[1], 0, y * 4, 16, 1); r(f[2], 0, y * 4 + 3, 16, 1); for (var x = 0; x < 2; x++) r(f[2], x * 8 + (y % 2 ? 4 : 0), y * 4, 1, 4); } }); });
+
+/* ---------- Møbler ---------- */
+var MOBEL = {
+  seng: { navn: 'SENG', b: 1, h: 2, c: tegn(16, 36, function (r) { r('#5b3018', 0, 0, 16, 35); r('#a8642c', 1, 1, 14, 7); r('#c98a4e', 2, 2, 12, 2); r('#fff', 2, 8, 12, 24); r('#dcd3ea', 2, 14, 12, 1); r('#fff', 3, 9, 10, 5); r('#3f7fd8', 1, 16, 14, 16); r('#7db4f5', 1, 16, 14, 3); r('#ffd34d', 4, 22, 2, 2); r('#ffd34d', 10, 26, 2, 2); r('#a8642c', 1, 31, 14, 3); }) },
+  sofa: { navn: 'SOFA', b: 2, h: 1, c: tegn(32, 22, function (r) { r('#3a1f1a', 1, 1, 30, 20); r('#4fa06a', 2, 2, 28, 10); r('#7cc98c', 2, 2, 28, 2); r('#357049', 15, 4, 1, 14); r('#69b87f', 5, 11, 22, 5); r('#357049', 5, 16, 22, 3); r('#4fa06a', 1, 8, 5, 12); r('#7cc98c', 1, 8, 5, 2); r('#4fa06a', 26, 8, 5, 12); r('#7cc98c', 26, 8, 5, 2); r('#ffd34d', 7, 7, 5, 5); }) },
+  bord: { navn: 'BORD', b: 1, h: 1, c: tegn(16, 20, function (r) { r('#5b3018', 0, 3, 16, 12); r('#c98a4e', 1, 4, 14, 8); r('#e8b67c', 1, 4, 14, 2); r('#8a5529', 1, 12, 14, 2); r('#5b3018', 1, 15, 3, 5); r('#5b3018', 12, 15, 3, 5); r('#d2331f', 6, 4, 5, 4); r('#58b04c', 8, 2, 2, 2); }) },
+  stol: { navn: 'STOL', b: 1, h: 1, gaa: 1, c: tegn(16, 20, function (r) { r('#5b3018', 3, 0, 10, 19); r('#c98a4e', 4, 1, 8, 8); r('#8a5529', 6, 3, 1, 5); r('#8a5529', 9, 3, 1, 5); r('#e2503a', 4, 9, 8, 5); r('#ff8566', 4, 9, 8, 1); r('#8a5529', 4, 14, 2, 4); r('#8a5529', 10, 14, 2, 4); }) },
+  lampe: { navn: 'LAMPE', b: 1, h: 1, lys: 1, c: tegn(16, 28, function (r) { r('#5b3018', 3, 0, 10, 10); r('#ffe287', 4, 1, 8, 8); r('#fff6b8', 5, 2, 4, 6); r('#5b3018', 7, 10, 2, 14); r('#5b3018', 4, 24, 8, 3); }) },
+  plante: { navn: 'PLANTE', b: 1, h: 1, c: tegn(16, 26, function (r) { r('#2f6b35', 3, 2, 10, 12); r('#2f6b35', 1, 5, 14, 6); r('#58b04c', 4, 3, 5, 5); r('#94db77', 5, 3, 2, 2); r('#58b04c', 9, 7, 4, 4); r('#f79ac0', 3, 7, 2, 2); r('#f79ac0', 10, 4, 2, 2); r('#5b3018', 3, 14, 10, 11); r('#d9793f', 4, 15, 8, 9); r('#f2a066', 4, 15, 8, 2); }) },
+  tv: { navn: 'TV', b: 1, h: 1, c: tegn(16, 24, function (r) { r('#5b3018', 0, 14, 16, 10); r('#c98a4e', 1, 15, 14, 4); r('#8a5529', 1, 20, 14, 3); r('#2b1a2e', 0, 2, 16, 13); r('#58c4e8', 2, 4, 12, 8); r('#58b04c', 2, 9, 12, 3); r('#ffe287', 10, 5, 3, 3); }) },
+  kjoleskap: { navn: 'KJØLESKAP', b: 1, h: 1, c: tegn(16, 30, function (r) { r('#4a4560', 0, 0, 16, 30); r('#e8f1f7', 1, 1, 14, 10); r('#e8f1f7', 1, 12, 14, 16); r('#b4c6d8', 12, 1, 3, 10); r('#b4c6d8', 12, 12, 3, 16); r('#4a4560', 3, 5, 1, 4); r('#4a4560', 3, 14, 1, 6); r('#e2503a', 7, 4, 2, 2); r('#f5bd3a', 9, 15, 2, 2); }) },
+  teppe: { navn: 'TEPPE', b: 2, h: 1, gaa: 1, flat: 1, c: tegn(32, 16, function (r) { r('#7a2f63', 1, 1, 30, 14); r('#c9588f', 2, 2, 28, 12); r('#ffe287', 4, 4, 24, 8); r('#c9588f', 5, 5, 22, 6); r('#fff3df', 14, 6, 4, 4); for (var i = 0; i < 7; i++) { r('#ffe287', 0, i * 2 + 2, 1, 1); r('#ffe287', 31, i * 2 + 2, 1, 1); } }) }
+};
+
+/* ---------- Båt ---------- */
+var SEIL = [['#fff3df', '#e2503a'], ['#ffe287', '#3f7fd8'], ['#94db77', '#fff3df'], ['#f79ac0', '#7a2f63']];
+var baatBilder = {};
+function baatBilde(steg, seil) { var n = steg + '_' + seil; if (baatBilder[n]) return baatBilder[n]; var s = SEIL[seil];
+  return (baatBilder[n] = kontur(tegn(44, 46, function (r) {
+    for (var i = 0; i < 9; i++) { r(i < 2 ? '#e8b67c' : i % 3 === 1 ? '#8a5529' : '#c98a4e', Math.floor(i * i / 12), 35 + i, 44 - Math.floor(i * i / 6), 1); }
+    r('#5b3018', 4, 35, 36, 2); r('#a8642c', 5, 33, 7, 3); r('#a8642c', 30, 33, 8, 3); r('#e2503a', 1, 39, 41, 1);
+    if (steg > 1) { r('#8a5529', 21, 2, 2, 33); r('#c98a4e', 21, 2, 1, 33); }
+    if (steg > 2) { for (var y = 0; y < 26; y++) { var b = Math.floor(3 + y * .62); r(y % 9 < 5 ? s[0] : s[1], 24, 4 + y, b, 1); if (y > 5) r(y % 9 < 5 ? s[1] : s[0], 20 - Math.floor((y - 5) * .6), 4 + y, Math.floor((y - 5) * .6), 1); } r('#e2352b', 23, 0, 6, 3); }
+  }), '#3a1f1a')); }
+function delBilde(n) { return n === 1 ? tegn(46, 15, function (r, x) { x.drawImage(baatBilde(1, 0), 0, -33); }) : n === 2 ? kontur(tegn(8, 30, function (r) { r('#8a5529', 3, 0, 3, 30); r('#c98a4e', 3, 0, 1, 30); }))
+  : kontur(tegn(20, 26, function (r) { for (var y = 0; y < 25; y++) r(y % 9 < 5 ? '#fff3df' : '#e2503a', 1, y, Math.floor(3 + y * .62), 1); })); }
+
+/* ---------- Landskap ---------- */
+var OX = 52 * T, OY = 19 * T; // øya
+function hoyde(x, y) {
+  var kyst = 17 * T + 26 * Math.sin(y / 74) + 15 * Math.sin(y / 31 + 1) + 4 * Math.sin(y / 9);
+  var a = Math.atan2(y - OY, x - OX), d = Math.sqrt((x - OX) * (x - OX) + (y - OY) * (y - OY) * 1.5);
+  return { l: kyst - x, o: 74 + 9 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 7) - d };
+}
+var LAND = 1, GRUNT = 2, DYPT = 3;
+var bunn = [], type = new Uint8Array(MB * MH), dybde = new Float32Array(MB * MH);
+(function () {
+  for (var y = 0; y < MH; y++) for (var x = 0; x < MB; x++) { var h = hoyde(x * T + 8, y * T + 8), i = y * MB + x;
+    type[i] = h.l > 0 || h.o > 0 ? LAND : h.l > -13 * T || h.o > -26 ? GRUNT : DYPT; dybde[i] = Math.max(h.l, h.o); }
+  function rgb(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
+  var F = { g1: '#6bb744', g2: '#5ca63c', g3: '#83cc52', g4: '#4a9135', s1: '#f3d88f', s2: '#e6c273', s3: '#d1a65c', sk: '#e9fbf5', v1: '#7fdcd6', v2: '#5cc6d6', v3: '#42abd0', v4: '#2f8bc0', v5: '#2872ab', v6: '#4aa0cc' };
+  Object.keys(F).forEach(function (k) { F[k] = rgb(F[k]); });
+  for (var n = 0; n < 2; n++) {
+    var c = lerret(PX, PY), x2 = c.getContext('2d'), im = x2.createImageData(PX, PY), d = im.data;
+    for (var py = 0; py < PY; py += 1) for (var px = 0; px < PX; px += 1) {
+      
+      var hh = hoyde(px, py), s = Math.max(hh.l, hh.o), r = tilf(px >> 1, py >> 1), f, dith = ((px >> 1) + (py >> 1)) % 2 * 5;
+      if (s > 30 + dith * .6) { f = s < 34 ? F.g4 : F.g1; var fl = Math.sin(px / 23) + Math.sin(py / 17 + px / 41); if (fl > .9 + dith * .05) f = F.g2; if (r > .965) f = F.g3; else if (r < .03) f = F.g4; }
+      else if (s > 4) { f = s < 9 ? F.s2 : F.s1; if (r > .97) f = F.s3; else if (r < .04) f = F.s2; }
+      else if (s > 0) f = F.s3;
+      else {
+        var boelge = 2.5 * Math.sin((px + py) / 13 + n * 2.4) + n * 2, dy = -s, grense = hh.l > hh.o ? 13 * T : 26;
+        if (dy < 2.5 + boelge * .5) f = F.sk; else if (dy > 8 + boelge && dy < 9.5 + boelge) f = F.sk;
+        else if (dy < 20 + dith) f = F.v1; else if (dy < grense * .5 + dith) f = F.v2; else if (dy < grense + dith) f = F.v3; else if (dy < grense + 26 + dith) f = F.v4; else f = F.v5;
+        var by = py % 12, bx = (px + n * 3 + Math.floor(py / 12) * 37) % 46;
+        if (dy > 14 && by === 5 && bx < 6 && tilf(Math.floor((px + n * 3 + Math.floor(py / 12) * 37) / 46), Math.floor(py / 12)) > .45) f = dy < grense ? F.sk : F.v6;
+      }
+      var q = (py * PX + px) * 4; d[q] = f[0]; d[q + 1] = f[1]; d[q + 2] = f[2]; d[q + 3] = 255;
+    }
+    x2.putImageData(im, 0, 0); bunn.push(c);
+  }
+})();
+
+/* trær, busker, blomster */
+var treBilde = kontur(tegn(34, 46, function (r) {
+  r('#6e3d1e', 14, 32, 7, 13); r('#8a5529', 14, 32, 3, 13); r('#6e3d1e', 11, 43, 13, 2);
+  [[17, 20, 16, '#2f7a3a'], [17, 17, 14, '#43994a'], [13, 13, 9, '#5fb653'], [23, 20, 6, '#5fb653'], [11, 10, 4, '#8ed66a']].forEach(function (k) {
+    for (var y = -k[2]; y <= k[2]; y++) { var b = Math.floor(Math.sqrt(k[2] * k[2] - y * y) * (y % 4 ? 1 : .93)); r(k[3], k[0] - b, k[1] + y, b * 2, 1); } });
+  for (var i = 0; i < 26; i++) r(i % 2 ? '#2f7a3a' : '#8ed66a', 5 + Math.floor(tilf(i, 1) * 24), 6 + Math.floor(tilf(i, 2) * 24), 2, 1);
+}), '#1d4527');
+var palme = kontur(tegn(34, 42, function (r) {
+  for (var i = 0; i < 26; i++) r(i % 4 ? '#b8824a' : '#8a5529', 15 + Math.floor(3 * Math.sin(i / 9)), 15 + i, 4, 1);
+  [-1, 1].forEach(function (s) { for (var i = 0; i < 15; i++) { r('#43994a', 17 + s * i, 12 + Math.floor(i * i / 18), 2, 4); r('#8ed66a', 17 + s * i, 12 + Math.floor(i * i / 18), 2, 1); r('#2f7a3a', 17 + s * i, 12 - Math.floor(i * .6 - i * i / 26), 2, 3); } });
+  r('#8a5529', 14, 15, 3, 3); r('#8a5529', 19, 16, 3, 3);
+}), '#1d4527');
+var stein = kontur(tegn(14, 10, function (r) { r('#8e8aa0', 1, 2, 12, 8); r('#8e8aa0', 3, 0, 8, 10); r('#b9b5c9', 3, 1, 6, 3); r('#6c6880', 2, 8, 10, 2); }));
+var blomst = ['#f79ac0', '#fff', '#ffd34d', '#b48cf2'].map(function (f) { return tegn(7, 9, function (r) { r('#357536', 3, 5, 1, 4); r('#58b04c', 1, 6, 2, 1); r(f, 2, 1, 3, 5); r(f, 1, 2, 5, 3); r('#f2a52c', 3, 3, 1, 1); }); });
+var skilt = kontur(tegn(20, 20, function (r) { r('#8a5529', 9, 10, 3, 10); r('#c98a4e', 0, 1, 20, 10); r('#e8b67c', 0, 1, 20, 1); r('#5b3018', 4, 5, 9, 2); r('#5b3018', 11, 3, 2, 6); r('#5b3018', 13, 4, 2, 4); r('#5b3018', 15, 5, 1, 2); }));
+var kiste = [0, 1].map(function (aapen) { return kontur(tegn(16, 14, function (r) { r('#a8642c', 0, 5, 16, 9); r('#ffd34d', 0, 8, 16, 1); r('#ffd34d', 6, 6, 4, 4); if (aapen) { r('#5b3018', 0, 0, 16, 5); r('#ffe287', 2, 3, 12, 3); r('#ffd34d', 4, 2, 7, 2); } else { r('#c98a4e', 0, 1, 16, 5); r('#e8b67c', 1, 1, 14, 1); } })); });
+var KISTE = { x: 52, y: 17 };
+var pynt = [], fast = new Uint8Array(MB * MH);
+(function () {
+  function sett(x, y, c, hard) { pynt.push({ x: x * T + 8, y: y * T + 14, c: c }); if (hard) fast[y * MB + x] = 1; }
+  for (var y = 1; y < MH; y++) for (var x = 0; x < 26; x++) { var i = y * MB + x, r = tilf(x + 3, y + 9), d = dybde[i];
+    if (d < 40 || (Math.abs(x - 12) < 4 && Math.abs(y - 19) < 5)) continue;
+    if (r > .86 && y % 2 === 0) sett(x, y, treBilde, 1); else if (r > .82) sett(x, y, stein, 1); else if (r < .13) sett(x, y, blomst[Math.floor(r * 30) % 4], 0); }
+  sett(14, 16, skilt, 1); sett(49, 19, palme, 1); sett(54, 21, palme, 1); sett(55, 17, palme, 1); sett(50, 21, blomst[0], 0); sett(53, 19, blomst[2], 0); sett(51, 16, stein, 1);
+  fast[KISTE.y * MB + KISTE.x] = 1;
+})();
+
+/* ---------- Tilstand ---------- */
+var S, hus = [], inne = new Int16Array(MB * MH), husDel = new Int16Array(MB * MH), opptatt = {};
+function nyTilstand() { return { x: 13 * T, y: 19 * T + 8, r: 'n', gulv: {}, vegg: {}, ting: [], dyr: [], baat: null, iBaat: false, skatt: false, vaat: false, lyd: true }; }
+function lagre() { try { localStorage.setItem(LAGER, JSON.stringify(S)); } catch (e) {} }
+function last() { try { var s = JSON.parse(localStorage.getItem(LAGER)); if (s && s.gulv && s.vegg) return s; } catch (e) {} return null; }
+S = last() || nyTilstand();
+var fane = 'gaa', valgt = null, igang = false, vei = null, partikler = [], tid = 0, fot = 0, spak = { x: 0, y: 0 }, taster = {}, kam = { x: 0, y: 0 }, forrigeHus = 0;
+function idx(x, y) { return x < 0 || y < 0 || x >= MB || y >= MH ? -1 : y * MB + x; }
+function vannRute(i) { return type[i] !== LAND; }
+
+/* Finn hus: et område med klossegulv som er helt omringet av vegger og har minst én dør. */
+function regnUt() {
+  opptatt = {}; S.ting.forEach(function (t, n) { var m = MOBEL[t.t]; for (var a = 0; a < m.b; a++) for (var b = 0; b < m.h; b++) { var k = idx(t.x + a, t.y + b); if (m.flat) { if (!opptatt[k]) opptatt[k] = { flat: n + 1 }; else opptatt[k].flat = n + 1; } else { opptatt[k] = opptatt[k] || {}; opptatt[k].n = n + 1; opptatt[k].hard = !m.gaa; } } });
+  inne.fill(0); husDel.fill(0); hus = []; var sett = {};
+  Object.keys(S.gulv).forEach(function (k) {
+    k = +k; if (sett[k] || S.vegg[k]) return;
+    var ko = [k], celler = [], tett = true, dor = false, kant = {}; sett[k] = 1;
+    while (ko.length) { var c = ko.pop(), cx = c % MB, cy = (c - cx) / MB; celler.push(c);
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; var n = idx(cx + dx, cy + dy), diag = dx && dy; if (n < 0) { tett = false; continue; }
+        if (S.vegg[n]) { kant[n] = 1; if (!diag && S.vegg[n].t === 'dor') dor = true; } else if (!diag) { if (S.gulv[n] === undefined) tett = false; else if (!sett[n]) { sett[n] = 1; ko.push(n); } } } }
+    if (tett && celler.length >= 2) { if (!dor) { hus.uferdig = true; return; } var id = hus.length + 1; celler.forEach(function (c) { inne[c] = id; husDel[c] = id; }); Object.keys(kant).forEach(function (c) { husDel[c] = id; });
+      var topp = MH, bn = 0; celler.concat(Object.keys(kant).map(Number)).forEach(function (c) { var y = Math.floor(c / MB); topp = Math.min(topp, y); bn = Math.max(bn, y); }); hus.push({ celler: celler, topp: topp, bunn: bn }); }
+  });
+}
+function gaabar(i) { return i >= 0 && !fast[i] && !(S.vegg[i] && S.vegg[i].t !== 'dor') && !(opptatt[i] && opptatt[i].hard) && (type[i] !== DYPT || S.gulv[i] !== undefined); }
+function ledig(x, y) { // føttene til gutten
+  var p = [[-4, -4], [4, -4], [-4, 1], [4, 1]];
+  for (var n = 0; n < 4; n++) if (!gaabar(idx(Math.floor((x + p[n][0]) / T), Math.floor((y + p[n][1]) / T)))) return false; return true;
+}
+function baatLedig(x, y) { for (var a = -20; a <= 20; a += 10) for (var b = -3; b <= 7; b += 5) { var i = idx(Math.floor((x + a) / T), Math.floor((y + b) / T)); if (i < 0 || !vannRute(i) || S.gulv[i] !== undefined) return false; } return true; }
+
+/* ---------- Lyd ---------- */
+var ac = null;
+function tone(f, t, l, form, v) { if (!S.lyd || !ac) return; var o = ac.createOscillator(), a = ac.createGain(), n = ac.currentTime + (t || 0); o.type = form || 'square'; o.frequency.setValueAtTime(f, n); a.gain.setValueAtTime(v || .05, n); a.gain.exponentialRampToValueAtTime(.0001, n + (l || .1)); o.connect(a); a.connect(ac.destination); o.start(n); o.stop(n + (l || .1)); }
+function vekkLyd() { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
+var lyd = { legg: function () { tone(330 + Math.random() * 80, 0, .07); tone(520, .04, .06); }, riv: function () { tone(160, 0, .12, 'sawtooth'); }, nei: function () { tone(180, 0, .12, 'triangle', .08); }, plask: function () { tone(700, 0, .08, 'sine', .04); tone(420, .05, .1, 'sine', .04); }, seier: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i * .12, .2); }); }, dyr: function (f) { tone(f, 0, .1, 'triangle', .1); tone(f * 1.2, .1, .14, 'triangle', .1); } };
+function si(t) { if (!window.speechSynthesis) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t.toLowerCase()); u.lang = 'nb-NO'; u.rate = .9; speechSynthesis.speak(u); }
+
+/* ---------- Oppdrag og meldinger ---------- */
+var toastT = 0, sisteToast = '';
+function melding(t, lenge) { if (t === sisteToast && toastT > 0) return; sisteToast = t; $('toast').textContent = t; $('toast').style.opacity = 1; toastT = lenge || 2.2; }
+function antDyr() { return S.dyr.length; }
+function oppdrag() {
+  var ng = Object.keys(S.gulv).length, nv = Object.keys(S.vegg).length;
+  if (!S.vaat && !ng) return 'GÅ UT I VANNET';
+  if (ng < 20 && !hus.length) return 'LEGG KLOSSER I VANNET: ' + ng + ' AV 20';
+  if (!hus.length) return hus.uferdig ? 'SETT INN EN DØR' : nv ? 'BYGG VEGGER HELE VEIEN RUNDT' : 'BYGG VEGGER RUNDT KANTEN';
+  if (S.ting.length < 3) return 'INNRED HUSET: ' + S.ting.length + ' AV 3 MØBLER';
+  if (!antDyr()) return 'FINN ET HUSDYR TIL HUSET';
+  if (!S.baat) return 'BYGG EN BÅT. START MED SKROGET';
+  if (S.baat.steg === 1) return 'SETT MASTEN PÅ BÅTEN';
+  if (S.baat.steg === 2) return 'SETT SEILET PÅ BÅTEN';
+  if (!S.skatt) return S.iBaat ? 'SEIL MOT ØYA I ØST ➡' : type[idx(Math.floor(S.x / T), Math.floor(S.y / T))] === LAND && S.x > 40 * T ? 'GÅ BORT TIL KISTEN' : 'GÅ OM BORD OG SEIL TIL ØYA';
+  return 'BYGG AKKURAT DET DU VIL!';
+}
+function visOppdrag() { var t = oppdrag(); if ($('oppdrag').textContent !== t) $('oppdrag').textContent = t; }
+
+/* ---------- Menyen nederst ---------- */
+var FANER = [
+  { id: 'gaa', navn: 'GÅ', b: gutt.n[0] }, { id: 'gulv', navn: 'KLOSSER', b: KLOSS[1].flate }, { id: 'vegg', navn: 'VEGGER', b: KLOSS[0].front },
+  { id: 'ting', navn: 'MØBLER', b: MOBEL.sofa.c }, { id: 'dyr', navn: 'DYR', b: DYR.hund.c }, { id: 'baat', navn: 'BÅT', b: baatBilde(3, 0) },
+  { id: 'riv', navn: 'RIV', b: kontur(tegn(16, 16, function (r) { for (var i = 0; i < 9; i++) r('#a8642c', 1 + i, 14 - i, 2, 2); r('#8e8aa0', 6, 1, 8, 5); r('#8e8aa0', 9, 3, 6, 6); r('#d5d2e0', 6, 1, 6, 2); })) }
+];
+function valgene() {
+  if (fane === 'gulv') return KLOSS.map(function (k, i) { return { v: i, navn: k.navn, b: k.flate, laast: k.laast && !S.skatt }; });
+  if (fane === 'vegg') return [{ v: 'dor', navn: 'DØR', b: KLOSS[5].dor }, { v: 'vindu', navn: 'VINDU', b: KLOSS[4].vindu }].concat(KLOSS.map(function (k, i) { return { v: i, navn: k.navn, b: k.front, laast: k.laast && !S.skatt }; }));
+  if (fane === 'ting') return Object.keys(MOBEL).map(function (k) { return { v: k, navn: MOBEL[k].navn, b: MOBEL[k].c, laast: !hus.length }; });
+  if (fane === 'dyr') return Object.keys(DYR).map(function (k) { return { v: k, navn: DYR[k].navn, b: DYR[k].c, laast: !hus.length || (DYR[k].laast && !S.skatt) }; });
+  if (fane === 'baat') return ['SKROG', 'MAST', 'SEIL'].map(function (n, i) { return { v: i + 1, navn: n, b: delBilde(i + 1), laast: i > (S.baat ? S.baat.steg : 0) }; });
+  return [];
+}
+function knapp(o, paa, fn) { var b = document.createElement('button'), c = lerret(o.b.width, o.b.height), s = Math.min(38 / c.width, 36 / c.height); if (s > 1) s = Math.min(2.2, s); c.getContext('2d').drawImage(o.b, 0, 0); c.style.width = c.width * s + 'px'; c.style.height = c.height * s + 'px';
+  var t = document.createElement('span'); t.textContent = o.navn; b.appendChild(c); b.appendChild(t); b.className = (paa ? 'paa ' : '') + (o.laast ? 'laast' : ''); b.onclick = fn; return b; }
+function tegnMeny() {
+  var f = $('faner'), t = $('ting'), rull = t.scrollLeft; f.innerHTML = ''; t.innerHTML = '';
+  FANER.forEach(function (x) { f.appendChild(knapp(x, x.id === fane, function () { velgFane(x.id); })); });
+  var v = valgene(); t.className = 'tre rad' + (v.length ? '' : ' hidden');
+  v.forEach(function (x) { t.appendChild(knapp(x, x.v === valgt, function () { if (x.laast) { lyd.nei(); melding(laastTekst(x.v)); return; } valgt = x.v; tone(600, 0, .05); tegnMeny(); })); });
+  t.scrollLeft = rull; plasser();
+}
+function laastTekst(v) { if (fane === 'baat') return v === 2 ? 'BYGG SKROGET FØRST' : 'SETT PÅ MASTEN FØRST'; if ((fane === 'ting' || fane === 'dyr') && !hus.length) return 'BYGG HUSET FERDIG FØRST'; return 'DENNE LIGGER I SKATTEKISTEN PÅ ØYA'; }
+function velgFane(id) { fane = id; vei = null; valgt = null; if (id === 'baat') valgt = Math.min(3, (S.baat ? S.baat.steg : 0) + 1); else { var v = valgene().filter(function (x) { return !x.laast; }); if (id === 'vegg') v = v.slice(2); if (v.length) valgt = v[0].v; } tone(480, 0, .05); tegnMeny();
+  if ((id === 'ting' || id === 'dyr') && !hus.length) melding('BYGG HUSET FERDIG FØRST'); }
+function plasser() { var h = $('bunn').offsetHeight; $('spak').style.bottom = h + 10 + 'px'; $('handling').style.bottom = h + 24 + 'px'; }
+
+/* ---------- Bygging ---------- */
+function stov(x, y, f, n) { for (var i = 0; i < (n || 6); i++) partikler.push({ x: x, y: y, vx: (Math.random() - .5) * 50, vy: -20 - Math.random() * 40, t: .5 + Math.random() * .3, f: f }); }
+function spillerRute() { return S.iBaat ? -1 : idx(Math.floor(S.x / T), Math.floor((S.y - 2) / T)); }
+function baatRute(i) { if (!S.baat) return false; var x = (i % MB) * T + 8, y = Math.floor(i / MB) * T + 8; return Math.abs(x - S.baat.x) < 30 && Math.abs(y - S.baat.y) < 18; }
+function nei(t, drar) { if (drar) return; lyd.nei(); melding(t); }
+function endret() {
+  var foer = hus.length; regnUt(); if (hus.length > foer && hus.length > forrigeHus) { lyd.seier(); melding('HUSET ER FERDIG! NÅ KAN DU INNREDE', 3.5); hus[hus.length - 1].celler.forEach(function (c) { stov((c % MB) * T + 8, Math.floor(c / MB) * T, '#ffe287', 5); }); }
+  forrigeHus = hus.length; if (hus.length !== foer) tegnMeny(); lagre(); visOppdrag();
+}
+function bruk(wx, wy, drar) {
+  var x = Math.floor(wx / T), y = Math.floor(wy / T), i = idx(x, y); if (i < 0) return;
+  var cx = x * T + 8, cy = y * T + 8, v = S.vegg[i], o = opptatt[i];
+  if (fane === 'gulv') {
+    if (!vannRute(i)) return nei('KLOSSENE SKAL LIGGE I VANNET', drar); if (baatRute(i)) return nei('HER LIGGER BÅTEN', drar);
+    if (S.gulv[i] === valgt) return; S.gulv[i] = valgt; lyd.legg(); stov(cx, cy, '#e9fbf5'); return endret();
+  }
+  if (fane === 'vegg') {
+    if (!vannRute(i)) return nei('BYGG HUSET UTE I VANNET', drar); if (baatRute(i)) return nei('HER LIGGER BÅTEN', drar); if (o) return nei('HER STÅR DET NOE', drar);
+    var aapning = valgt === 'dor' || valgt === 'vindu'; if (aapning && drar) return;
+    if (valgt !== 'dor' && i === spillerRute()) return nei('FLYTT DEG LITT FØRST', drar);
+    if (aapning && !v) return nei('TRYKK PÅ EN VEGG', drar);
+    var ny = aapning ? { t: valgt, f: v.f } : { t: 'vegg', f: valgt }; if (v && v.t === ny.t && v.f === ny.f) return; if (v && drar) return;
+    if (S.gulv[i] === undefined) S.gulv[i] = 5; S.vegg[i] = ny; lyd.legg(); stov(cx, cy - 8, KLOSS[ny.f].f[1]); return endret();
+  }
+  if (fane === 'ting') {
+    if (drar) return; if (!valgt) return nei('BYGG HUSET FERDIG FØRST'); var m = MOBEL[valgt];
+    for (var a = 0; a < m.b; a++) for (var b = 0; b < m.h; b++) { var k = idx(x + a, y + b); if (k < 0 || !inne[k]) return nei(inne[i] ? 'HER ER DET FOR TRANGT' : 'MØBLENE SKAL INN I HUSET'); if (opptatt[k] && (m.flat ? opptatt[k].flat : opptatt[k].n)) return nei('HER STÅR DET NOE'); if (!m.gaa && k === spillerRute()) return nei('FLYTT DEG LITT FØRST'); }
+    S.ting.push({ t: valgt, x: x, y: y }); lyd.legg(); stov(cx, cy, '#ffe287'); return endret();
+  }
+  if (fane === 'dyr') {
+    if (drar) return; var d = dyrVed(wx, wy); if (d) return klapp(d); if (!valgt) return nei('BYGG HUSET FERDIG FØRST'); if (!inne[i] || (o && o.hard)) return nei('SETT DYRET PÅ GULVET I HUSET');
+    if (S.dyr.length >= 12) return nei('NÅ ER DET FULLT AV DYR'); S.dyr.push({ t: valgt, x: cx, y: cy + 4, h: 1 }); klapp(S.dyr[S.dyr.length - 1]); return endret();
+  }
+  if (fane === 'baat') {
+    if (drar) return; if (S.iBaat) return nei('GÅ I LAND FØRST');
+    if (valgt === 1) { if (!baatLedig(wx, wy)) return nei('BÅTEN TRENGER GOD PLASS I VANNET'); var gml = S.baat; S.baat = { x: wx, y: wy, steg: gml ? gml.steg : 1, seil: gml ? gml.seil : 0, r: 1 }; lyd.plask(); stov(wx, wy + 6, '#e9fbf5', 14); valgt = S.baat.steg < 3 ? S.baat.steg + 1 : 1; }
+    else { if (!S.baat || Math.abs(wx - S.baat.x) > 34 || wy < S.baat.y - 48 || wy > S.baat.y + 24) return nei('TRYKK PÅ BÅTEN'); if (valgt === 2) { if (S.baat.steg > 1) return nei('MASTEN ER PÅ PLASS'); S.baat.steg = 2; valgt = 3; } else if (S.baat.steg === 2) { S.baat.steg = 3; lyd.seier(); melding('BÅTEN ER FERDIG! GÅ BORT TIL DEN', 3); } else S.baat.seil = (S.baat.seil + 1) % SEIL.length; lyd.legg(); stov(S.baat.x, S.baat.y - 20, '#ffe287', 12); }
+    tegnMeny(); return endret();
+  }
+  if (fane === 'riv') {
+    if (drar && drar.i === i) return; var dy = !drar && dyrVed(wx, wy);
+    if (dy) S.dyr.splice(S.dyr.indexOf(dy), 1); else if (o && (o.n || o.flat)) S.ting.splice((o.n || o.flat) - 1, 1); else if (v) delete S.vegg[i];
+    else if (S.gulv[i] !== undefined) { if (i === spillerRute() && type[i] === DYPT) return nei('DU STÅR PÅ DENNE', drar); delete S.gulv[i]; } else return;
+    // møbler og dyr som ikke lenger har gulv under seg, ryddes bort
+    S.ting = S.ting.filter(function (t) { var m = MOBEL[t.t]; for (var a = 0; a < m.b; a++) for (var b = 0; b < m.h; b++) if (S.gulv[idx(t.x + a, t.y + b)] === undefined) return false; return true; });
+    lyd.riv(); stov(cx, cy, '#c98a4e'); return endret();
+  }
+}
+function dyrVed(x, y) { var b = null, m = 14; S.dyr.forEach(function (d) { var a = Math.sqrt(Math.pow(d.x - x, 2) + Math.pow(d.y - 5 - y, 2)); if (a < m) { m = a; b = d; } }); return b; }
+function klapp(d) { var D = DYR[d.t]; lyd.dyr(D.f); melding(D.lyd, 1.2); partikler.push({ x: d.x, y: d.y - 14, vx: 0, vy: -14, t: 1, hjerte: 1 }); d.vent = 1.5; }
+
+/* ---------- Gå til et punkt ---------- */
+function finnVei(tx, ty) {
+  var st = idx(Math.floor(S.x / T), Math.floor((S.y - 2) / T)), mx = Math.floor(tx / T), my = Math.floor(ty / T), fra = {}, ko = [st], best = st, bd = 1e9; fra[st] = -1;
+  for (var q = 0; q < ko.length; q++) { var c = ko[q], cx = c % MB, cy = (c - cx) / MB, d = Math.abs(cx - mx) + Math.abs(cy - my); if (d < bd) { bd = d; best = c; if (!d) break; }
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (n) { var k = idx(cx + n[0], cy + n[1]); if (k >= 0 && fra[k] === undefined && gaabar(k)) { fra[k] = c; ko.push(k); } }); }
+  var ut = []; for (var k = best; k !== st && k !== -1; k = fra[k]) ut.unshift({ x: (k % MB) * T + 8, y: Math.floor(k / MB) * T + 10 }); return ut.length ? { p: ut, t: 0 } : null;
+}
+
+/* ---------- Oppdatering ---------- */
+var varVaat = false, lagreT = 0, dyptT = 0;
+function oppdater(dt) {
+  tid += dt; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; } dyptT -= dt;
+  var vx = spak.x + (taster.ArrowRight || taster.d ? 1 : 0) - (taster.ArrowLeft || taster.a ? 1 : 0), vy = spak.y + (taster.ArrowDown || taster.s ? 1 : 0) - (taster.ArrowUp || taster.w ? 1 : 0), l = Math.sqrt(vx * vx + vy * vy);
+  if (l > .15) { vei = null; if (l > 1) { vx /= l; vy /= l; } } else { vx = vy = 0;
+    if (vei) { var m = vei.p[0], ax = m.x - S.x, ay = m.y - S.y, al = Math.sqrt(ax * ax + ay * ay); vei.t += dt; if (al < 2.5 || vei.t > 1.2) { vei.p.shift(); vei.t = 0; if (!vei.p.length) vei = null; } else { vx = ax / al; vy = ay / al; } } }
+  if (S.iBaat) { var b = S.baat, f = 78 * dt, nx = b.x + vx * f, ny = b.y + vy * f; if (baatLedig(nx, b.y)) b.x = nx; if (baatLedig(b.x, ny)) b.y = ny; if (Math.abs(vx) > .2) b.r = vx > 0 ? 1 : -1; S.x = b.x; S.y = b.y + 2;
+    if ((vx || vy) && Math.random() < dt * 9) partikler.push({ x: b.x - b.r * 20, y: b.y + 6, vx: -b.r * 10, vy: 0, t: .7, f: '#e9fbf5', lett: 1 }); }
+  else {
+    var i = spillerRute(), iVann = vannRute(i) && S.gulv[i] === undefined, fart = (iVann ? 44 : 66) * dt, x2 = S.x + vx * fart, y2 = S.y + vy * fart, fritt = ledig(S.x, S.y);
+    if (!fritt || ledig(x2, S.y)) S.x = x2; else sjekkDypt(x2, S.y); if (!fritt || ledig(S.x, y2)) S.y = y2; else sjekkDypt(S.x, y2);
+    S.x = Math.max(8, Math.min(PX - 8, S.x)); S.y = Math.max(20, Math.min(PY - 6, S.y));
+    if (vx || vy) { fot += dt * (iVann ? 6 : 9); S.r = Math.abs(vx) > Math.abs(vy) * 1.1 ? (vx > 0 ? 'h' : 'v') : vy > 0 ? 'n' : 'o'; } else fot = 0;
+    if (iVann && !varVaat) { lyd.plask(); stov(S.x, S.y, '#e9fbf5', 8); if (!S.vaat) { S.vaat = true; melding('PLASK! NÅ KAN DU BYGGE'); if (fane === 'gaa') velgFane('gulv'); } } varVaat = iVann;
+    if (!S.skatt && Math.abs(S.x - KISTE.x * T - 8) < 24 && Math.abs(S.y - KISTE.y * T - 8) < 26) { S.skatt = true; lyd.seier(); melding('DU FANT GULLKLOSSER OG EN PAPEGØYE!', 4); stov(KISTE.x * T + 8, KISTE.y * T, '#ffd34d', 24); tegnMeny(); lagre(); visOppdrag(); }
+  }
+  S.dyr.forEach(function (d) {
+    if (d.vent > 0) { d.vent -= dt; return; }
+    if (!d.maal) { var c = idx(Math.floor(d.x / T), Math.floor((d.y - 2) / T)), cx = c % MB, cy = Math.floor(c / MB), n = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)], k = idx(cx + n[0], cy + n[1]); d.vent = .4 + Math.random() * 2;
+      if (k >= 0 && S.gulv[k] !== undefined && !S.vegg[k] && !(opptatt[k] && opptatt[k].hard)) { d.maal = { x: (k % MB) * T + 8, y: Math.floor(k / MB) * T + 12 }; d.vent = 0; if (n[0]) d.h = n[0]; } return; }
+    var ax = d.maal.x - d.x, ay = d.maal.y - d.y, al = Math.sqrt(ax * ax + ay * ay), s = 22 * dt; if (al <= s) { d.x = d.maal.x; d.y = d.maal.y; d.maal = null; } else { d.x += ax / al * s; d.y += ay / al * s; }
+  });
+  partikler = partikler.filter(function (p) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.hjerte && !p.lett) p.vy += 140 * dt; return p.t > 0; });
+  if ((lagreT += dt) > 3) { lagreT = 0; lagre(); visOppdrag(); }
+  var h = $('handling'), tx = ''; if (S.iBaat) tx = 'GÅ I LAND'; else if (S.baat && S.baat.steg === 3 && Math.abs(S.baat.x - S.x) < 42 && Math.abs(S.baat.y - S.y) < 34) tx = 'GÅ OM BORD'; if (h.textContent !== tx) { h.textContent = tx; h.className = 'tre' + (tx ? '' : ' hidden'); visOppdrag(); }
+}
+function sjekkDypt(x, y) { var i = idx(Math.floor(x / T), Math.floor(y / T)); if (dyptT > 0 || i < 0) return; for (var a = -1; a <= 1; a++) { var k = idx(Math.floor((x + a * 5) / T), Math.floor(y / T)); if (k >= 0 && type[k] === DYPT && S.gulv[k] === undefined) { dyptT = 5; melding('HER ER DET DYPT! BRUK BÅT ELLER KLOSSER'); return; } } }
+$('handling').onclick = function () {
+  if (S.iBaat) { var b = null, m = 58; for (var i = 0; i < MB * MH; i++) if (gaabar(i) && !baatRute(i)) { var x = (i % MB) * T + 8, y = Math.floor(i / MB) * T + 10, d = Math.sqrt(Math.pow(x - S.baat.x, 2) + Math.pow(y - S.baat.y, 2)) - (S.gulv[i] !== undefined || type[i] === LAND ? 12 : 0); if (d < m) { m = d; b = { x: x, y: y }; } }
+    if (!b) return nei('SEIL NÆRMERE LAND FØRST'); S.iBaat = false; S.x = b.x; S.y = b.y; varVaat = true; }
+  else { S.iBaat = true; velgFane('gaa'); toastT = 0; $('toast').style.opacity = 0; }
+  lyd.plask(); lagre(); visOppdrag();
+};
+
+/* ---------- Tegning ---------- */
+var VB, VH, SK;
+function storrelse() { var w = innerWidth, h = innerHeight; SK = Math.max(2, Math.round(Math.min(w, h) / 230)); VB = Math.ceil(w / SK); VH = Math.ceil(h / SK); cv.width = VB; cv.height = VH; cv.style.width = VB * SK + 'px'; cv.style.height = VH * SK + 'px'; g.imageSmoothingEnabled = false; plasser(); }
+function tegnAlt() {
+  var mx = S.x - VB / 2, my = S.y - 8 - VH / 2 + (igang ? 20 / SK * 2 : 0); if (!igang) { mx = 17 * T - VB / 2 + Math.sin(tid / 6) * 40; my = 19 * T - VH / 2; }
+  kam.x = Math.round(PX <= VB ? (PX - VB) / 2 : Math.max(0, Math.min(PX - VB, mx))); kam.y = Math.round(PY <= VH ? (PY - VH) / 2 : Math.max(-20, Math.min(PY - VH + 60, my)));
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2872ab'; g.fillRect(0, 0, VB, VH); g.translate(-kam.x, -kam.y);
+  g.drawImage(bunn[Math.floor(tid * 1.4) % 2], 0, 0);
+  var x0 = Math.max(0, Math.floor(kam.x / T) - 1), x1 = Math.min(MB - 1, Math.floor((kam.x + VB) / T) + 1), y0 = Math.max(0, Math.floor(kam.y / T) - 1), y1 = Math.min(MH - 1, Math.floor((kam.y + VH) / T) + 3), x, y, i, bygger = fane !== 'gaa', spI = spillerRute(), innI = spI >= 0 ? husDel[spI] : 0, liste = [];
+  function aapent(h) { return bygger || innI === h; }
+  // gulv
+  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = y * MB + x; if (S.gulv[i] === undefined) continue; g.drawImage(KLOSS[S.gulv[i]].flate, x * T, y * T); if (y + 1 >= MH || S.gulv[i + MB] === undefined) { g.drawImage(KLOSS[S.gulv[i]].kant, x * T, y * T + T); g.fillStyle = '#e9fbf5aa'; g.fillRect(x * T + (Math.floor(tid * 2 + x) % 2) * 2, y * T + T + 5, 13, 1); } }
+  // rutenett når man bygger
+  if (bygger && igang && fane !== 'baat') { g.fillStyle = 'rgba(255,255,255,.28)'; for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = y * MB + x; if (vannRute(i) && S.gulv[i] === undefined && (fane === 'gulv' || fane === 'vegg')) { g.fillRect(x * T, y * T, 3, 1); g.fillRect(x * T, y * T, 1, 3); } } }
+  S.ting.forEach(function (t) { var m = MOBEL[t.t], k = idx(t.x, t.y); if (m.flat) g.drawImage(m.c, t.x * T, t.y * T); else if (!husDel[k] || aapent(husDel[k])) liste.push({ y: (t.y + m.h) * T - (m.gaa ? 12 : 1), f: function () { g.drawImage(m.c, t.x * T, (t.y + m.h) * T - m.c.height - 1); if (m.lys) { g.globalAlpha = .13 + Math.sin(tid * 2) * .02; g.fillStyle = '#ffe287'; g.beginPath(); g.arc(t.x * T + 8, t.y * T, 26, 0, 7); g.fill(); g.globalAlpha = 1; } } }); });
+  // vegger og tak
+  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = y * MB + x; if (S.vegg[i] || husDel[i]) (function (x, y, i) {
+    var v = S.vegg[i], h = husDel[i], takPaa = h && !aapent(h), px = x * T, py = y * T;
+    liste.push({ y: py + T - (v ? 1 : 0), f: function () {
+      if (v) { var K = KLOSS[v.f], s = S.vegg[i + MB], kutt = !takPaa && (inne[i - MB] || (!s && (inne[i - MB - 1] || inne[i - MB + 1]))), sKutt = s && !takPaa && (inne[i] || (!S.vegg[i + 2 * MB] && (inne[i - 1] || inne[i + 1])));
+        if (kutt) { if (v.t !== 'dor') { g.drawImage(K.topp, px, py - 5); g.drawImage(K.front, 0, 11, 16, 5, px, py + 11, 16, 5); if (v.t === 'vindu') { g.fillStyle = '#8fdcff'; g.fillRect(px + 2, py + 1, 12, 4); } } else { g.fillStyle = '#a8642c'; g.fillRect(px, py + 5, 16, 11); g.fillStyle = '#e8b67c'; g.fillRect(px + 2, py + 7, 12, 7); g.fillStyle = '#5b3018'; g.fillRect(px, py - 2, 2, 18); g.fillRect(px + 14, py - 2, 2, 18); } return; }
+        if (!s || sKutt) { var naer = Math.abs(S.x - px - 8) < 18 && Math.abs(S.y - py - 10) < 24 && !S.iBaat; g.drawImage(v.t === 'dor' ? (naer ? K.dorAapen : K.dor) : v.t === 'vindu' ? K.vindu : K.front, px, py); }
+        if (!takPaa) { g.drawImage(K.topp, px, py - 16); if (s && !sKutt && v.t !== 'vegg') { g.fillStyle = v.t === 'dor' ? '#a8642c' : '#8fdcff'; g.fillRect(px + 3, py - 16, 10, 16); } } }
+      if (takPaa) { var H = hus[h - 1], midt = (H.topp + H.bunn) / 2; g.drawImage(tak[y <= midt ? 1 : 0], px, py - 16); g.fillStyle = '#742727';
+        if (husDel[i + MB] !== h) { g.drawImage(tak[0], 0, 12, 16, 4, px, py, 16, 4); g.fillRect(px, py + 4, 16, 1); g.fillStyle = '#0003'; g.fillRect(px, py + 5, 16, 2); g.fillStyle = '#742727'; }
+        if (husDel[i - MB] !== h) { g.fillStyle = '#e67d5a'; g.fillRect(px, py - 19, 16, 3); g.fillStyle = '#742727'; g.fillRect(px, py - 20, 16, 1); }
+        if (husDel[i - 1] !== h) g.fillRect(px - 2, py - 18, 3, 22); if (husDel[i + 1] !== h) g.fillRect(px + 15, py - 18, 3, 22);
+        if (i === H.celler[0]) { g.fillStyle = '#3a1f1a'; g.fillRect(px + 3, py - 32, 10, 18); g.fillStyle = '#b0a295'; g.fillRect(px + 4, py - 31, 8, 16); g.fillStyle = '#ece4d6'; g.fillRect(px + 4, py - 31, 8, 3); for (var r = 0; r < 3; r++) { var q = (tid * .4 + r / 3) % 1; g.globalAlpha = .7 * (1 - q); g.fillStyle = '#fff'; var z = 3 + Math.floor(q * 5); g.fillRect(Math.round(px + 6 + Math.sin(q * 5 + r) * 3), Math.round(py - 36 - q * 24), z, z); } g.globalAlpha = 1; } }
+    } });
+  })(x, y, i); }
+  pynt.forEach(function (p) { if (p.x > kam.x - 40 && p.x < kam.x + VB + 40 && p.y > kam.y - 10 && p.y < kam.y + VH + 60) liste.push({ y: p.y, f: function () { if (p.c.width > 12) { g.fillStyle = 'rgba(30,60,30,.25)'; g.fillRect(p.x - p.c.width / 4, p.y - 2, p.c.width / 2, 4); } g.drawImage(p.c, Math.round(p.x - p.c.width / 2), p.y - p.c.height + 2); } }); });
+  liste.push({ y: KISTE.y * T + 14, f: function () { g.drawImage(kiste[S.skatt ? 1 : 0], KISTE.x * T, KISTE.y * T - 1); } });
+  S.dyr.forEach(function (d) { var k = idx(Math.floor(d.x / T), Math.floor((d.y - 2) / T)); if (husDel[k] && !aapent(husDel[k])) return; liste.push({ y: d.y, f: function () { var D = DYR[d.t], hopp = d.maal ? Math.abs(Math.sin(tid * 9)) * 2 : 0; g.fillStyle = '#0003'; g.fillRect(Math.round(d.x) - 5, Math.round(d.y) - 1, 10, 2); g.drawImage(d.h > 0 ? D.c : D.cv, Math.round(d.x - D.c.width / 2), Math.round(d.y - D.c.height - hopp)); } }); });
+  if (S.baat) liste.push({ y: S.baat.y + 8, f: function () { var b = S.baat, c = baatBilde(b.steg, b.seil), dup = Math.round(Math.sin(tid * 2)), bx = Math.round(b.x), by = Math.round(b.y) + dup; g.fillStyle = 'rgba(20,60,100,.3)'; g.fillRect(bx - 20, by + 7, 40, 5);
+    g.save(); g.translate(bx, 0); g.scale(b.r, 1); g.drawImage(c, -23, by - 38); g.restore(); if (S.iBaat) g.drawImage(gutt[b.r > 0 ? 'h' : 'v'][0], 0, 0, 14, 16, bx - (b.r > 0 ? 19 : -5), by - 18, 14, 16); g.fillStyle = '#e9fbf5'; g.fillRect(bx - 18, by + 9, 12, 1); g.fillRect(bx + 4, by + 10, 13, 1); } });
+  if (!S.iBaat && igang) liste.push({ y: S.y, f: function () {
+    var bilde = gutt[S.r][fot ? 1 + Math.floor(fot) % 2 : 0], sx = Math.round(S.x) - 7, sy = Math.round(S.y), iv = spI >= 0 && vannRute(spI) && S.gulv[spI] === undefined;
+    if (iv) { var dyp = Math.min(9, 3 + Math.floor(-dybde[spI] / 12)), bol = Math.round(Math.sin(tid * 3)); g.drawImage(bilde, 0, 0, 14, 22 - dyp, sx, sy - 20 + dyp + bol, 14, 22 - dyp); g.fillStyle = '#e9fbf5'; g.fillRect(sx, sy + 2 + bol, 14, 1); g.fillRect(sx - 2 - (Math.floor(tid * 3) % 2), sy + 1, 2, 1); g.fillRect(sx + 14 + (Math.floor(tid * 3) % 2), sy + 1, 2, 1); }
+    else { g.fillStyle = '#0003'; g.fillRect(sx + 2, sy, 10, 2); g.drawImage(bilde, sx, sy - 20); } } });
+  liste.sort(function (a, b) { return a.y - b.y; }); liste.forEach(function (l) { l.f(); });
+  if (fane === 'baat' && igang && S.baat && S.baat.steg < 3) { g.strokeStyle = '#ffe287'; g.lineWidth = 1; g.strokeRect(Math.round(S.baat.x) - 26.5, Math.round(S.baat.y) - 42.5, 53, 58); }
+  partikler.forEach(function (p) { var x = Math.round(p.x), y = Math.round(p.y); if (p.hjerte) { g.fillStyle = '#e2352b'; g.fillRect(x - 3, y - 2, 3, 3); g.fillRect(x + 1, y - 2, 3, 3); g.fillRect(x - 3, y, 7, 2); g.fillRect(x - 2, y + 2, 5, 1); g.fillRect(x - 1, y + 3, 3, 1); g.fillRect(x, y + 4, 1, 1); } else { g.fillStyle = p.f; g.fillRect(x, y, 2, 2); } });
+  if (vei && fane === 'gaa') { var m = vei.p[vei.p.length - 1]; g.strokeStyle = '#fff3c9'; g.strokeRect(Math.round(m.x) - 5.5, Math.round(m.y) - 5.5, 11, 9); }
+}
+
+/* ---------- Fingre, mus og tastatur ---------- */
+function verden(e) { return { x: e.clientX / SK + kam.x, y: e.clientY / SK + kam.y }; }
+var drar = null;
+function ned(e) { if (!igang) return; vekkLyd(); var p = verden(e); if (fane === 'gaa') { if (S.iBaat) { drar = { baat: 1 }; styrBaat(p); return; } var d = dyrVed(p.x, p.y); if (d) return klapp(d); vei = finnVei(p.x, p.y); drar = { gaa: 1 }; return; } drar = { x: p.x, y: p.y, i: idx(Math.floor(p.x / T), Math.floor(p.y / T)) }; bruk(p.x, p.y, null); }
+function styrBaat(p) { var ax = p.x - S.baat.x, ay = p.y - S.baat.y, l = Math.sqrt(ax * ax + ay * ay); if (l < 12) { spak.x = spak.y = 0; } else { spak.x = ax / l; spak.y = ay / l; } }
+function flytt(e) { if (!drar) return; var p = verden(e); if (drar.baat) return styrBaat(p); if (drar.gaa) return; var ax = p.x - drar.x, ay = p.y - drar.y, n = Math.ceil(Math.max(Math.abs(ax), Math.abs(ay)) / 6);
+  for (var s = 1; s <= n; s++) { var x = drar.x + ax * s / n, y = drar.y + ay * s / n, i = idx(Math.floor(x / T), Math.floor(y / T)); if (i !== drar.i) { bruk(x, y, drar); drar.i = i; } } drar.x = p.x; drar.y = p.y; }
+function opp() { if (drar && drar.baat) spak.x = spak.y = 0; drar = null; }
+var tId = null, sId = null;
+cv.addEventListener('touchstart', function (e) { e.preventDefault(); if (tId !== null) return; var t = e.changedTouches[0]; tId = t.identifier; ned(t); }, { passive: false });
+cv.addEventListener('touchmove', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === tId) flytt(e.changedTouches[i]); }, { passive: false });
+function tSlutt(e) { for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === tId) { tId = null; opp(); } }
+cv.addEventListener('touchend', tSlutt); cv.addEventListener('touchcancel', tSlutt);
+cv.addEventListener('mousedown', ned); addEventListener('mousemove', function (e) { flytt(e); if (sId === 'mus') spakFlytt(e); }); addEventListener('mouseup', function () { opp(); if (sId === 'mus') spakSlipp(); });
+var sp = $('spak');
+function spakFlytt(e) { var r = sp.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.sqrt(x * x + y * y); if (l > 1) { x /= l; y /= l; } spak.x = x; spak.y = y; $('knott').style.transform = 'translate(' + x * 36 + 'px,' + y * 36 + 'px)'; }
+function spakSlipp() { sId = null; spak.x = spak.y = 0; $('knott').style.transform = ''; }
+sp.addEventListener('touchstart', function (e) { e.preventDefault(); vekkLyd(); sId = e.changedTouches[0].identifier; spakFlytt(e.changedTouches[0]); }, { passive: false });
+sp.addEventListener('touchmove', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === sId) spakFlytt(e.changedTouches[i]); }, { passive: false });
+sp.addEventListener('touchend', spakSlipp); sp.addEventListener('touchcancel', spakSlipp);
+sp.addEventListener('mousedown', function (e) { sId = 'mus'; spakFlytt(e); });
+function tast(e, v) { var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; taster[k] = v; if (v && /^Arrow/.test(k)) e.preventDefault(); }
+addEventListener('keydown', function (e) { tast(e, true); }); addEventListener('keyup', function (e) { tast(e, false); });
+addEventListener('blur', function () { taster = {}; opp(); tId = null; spakSlipp(); });
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden && igang) lagre(); });
+addEventListener('pagehide', function () { if (igang) lagre(); });
+
+/* ---------- Logo av klosser ---------- */
+(function () {
+  var A = { B: ['1110', '1001', '1110', '1001', '1110'], Y: ['1001', '1001', '0111', '0001', '1110'], G: ['0111', '1000', '1011', '1001', '0111'], E: ['1111', '1000', '1110', '1000', '1111'], S: ['0111', '1000', '0110', '0001', '1110'], P: ['1110', '1001', '1110', '1000', '1000'], I: ['1', '1', '1', '1', '1'], L: ['100', '100', '100', '100', '111'], K: ['1001', '1010', '1100', '1010', '1001'], O: ['0110', '1001', '1001', '1001', '0110'] };
+  var l = $('logo'), z = 6, linjer = ['BYGGESPILL', 'KLOSS'], br = linjer.map(function (s) { return s.split('').reduce(function (a, b) { return a + A[b][0].length + 1; }, -1); }); l.width = br[0] * z + 6; l.height = 13 * z + 6; var x = l.getContext('2d');
+  linjer.forEach(function (s, r) { var px = Math.floor((br[0] - br[r]) / 2) * z + 2; s.split('').forEach(function (b, n) { var f = KLOSS[(n + r * 2) % 5].f; A[b].forEach(function (rad, y) { for (var i = 0; i < rad.length; i++) if (rad[i] === '1') { var a = px + i * z, c = 2 + (y + r * 7) * z; x.fillStyle = '#3a1f1a'; x.fillRect(a - 1, c - 1, z + 2, z + 4); } }); A[b].forEach(function (rad, y) { for (var i = 0; i < rad.length; i++) if (rad[i] === '1') { var a = px + i * z, c = 2 + (y + r * 7) * z; x.fillStyle = f[2]; x.fillRect(a, c, z, z + 2); x.fillStyle = f[0]; x.fillRect(a, c, z, z - 1); x.fillStyle = f[1]; x.fillRect(a + 1, c + 1, 3, 2); } }); px += (A[b][0].length + 1) * z; }); });
+})();
+
+/* ---------- Knapper og start ---------- */
+$('startknapp').onclick = function () { vekkLyd(); igang = true; ['topp', 'bunn', 'spak'].forEach(function (i) { $(i).classList.remove('hidden'); }); $('start').className = 'hidden'; tegnMeny(); visOppdrag(); lyd.legg(); };
+$('les').onclick = function () { si($('oppdrag').textContent.replace('➡', '')); };
+$('meny').onclick = function () { $('v-ny').textContent = 'START PÅ NYTT'; $('v-lyd').textContent = 'LYD: ' + (S.lyd ? 'PÅ' : 'AV'); $('valg').className = ''; };
+$('v-lukk').onclick = function () { $('valg').className = 'hidden'; };
+$('v-lyd').onclick = function () { S.lyd = !S.lyd; this.textContent = 'LYD: ' + (S.lyd ? 'PÅ' : 'AV'); lagre(); };
+$('v-ny').onclick = function () { if (this.textContent === 'START PÅ NYTT') { this.textContent = 'SIKKER? ALT BLIR BORTE'; return; } var l = S.lyd; S = nyTilstand(); S.lyd = l; vei = null; varVaat = false; forrigeHus = 0; fane = 'gaa'; regnUt(); lagre(); tegnMeny(); visOppdrag(); $('valg').className = 'hidden'; };
+if (/(^|\.)ludvigr/.test(location.hostname)) $('hjem').classList.remove('hidden');
+addEventListener('resize', storrelse); storrelse(); regnUt(); forrigeHus = hus.length;
+var sist = 0; function runde(t) { var dt = Math.min(.05, (t - sist) / 1000 || 0); sist = t; if (igang) oppdater(dt); else tid += dt; tegnAlt(); requestAnimationFrame(runde); } requestAnimationFrame(runde);
+</script>
+</body>
+</html>
