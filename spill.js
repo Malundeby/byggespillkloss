@@ -108,12 +108,17 @@ function kameraMot() { return { x: Math.sin(S.az), z: Math.cos(S.az) }; }
 function erBygging() { return igang && fane !== 'gaa' && fane !== 'baat'; }
 function helVegg() { return fane === 'vegg' && typeof valgt !== 'number'; }
 var kuttNokkel = '';
-function finnKutt() { var o = kjor || { x: 0, z: 0 }, i = S.iBaat ? -1 : idx(Math.floor(S.x - o.x), Math.floor(S.z - o.z)), a = Math.round(S.az / (Math.PI / 8)); return (erBygging() ? (helVegg() ? 'f' : fane === 'vegg' || fane === 'riv' ? 'c' : 'b') : i >= 0 && inne[i] ? inne[i] : 0) + ':' + a; }
+/* Nøkkelen sier hvilke vegger som er lave. Den endres bare når en vegg faktisk skal endres, ikke for hver liten sving med kameraet. */
+function finnKutt() { var o = kjor || { x: 0, z: 0 }, i = S.iBaat ? -1 : idx(Math.floor(S.x - o.x), Math.floor(S.z - o.z)), q = kameraMot(), h = erBygging() ? (helVegg() ? 'f' : fane === 'vegg' || fane === 'riv' ? 'c' : 'b') : i >= 0 && inne[i] ? inne[i] : 0; function side(c) { return Math.abs(c) < .18 ? 0 : c > 0 ? 1 : -1; } return h + ':' + (h === 'f' || !h ? '' : side(q.x) + ',' + side(q.z)); }
 function kutt(r, x, z, hvem) { // vegger mellom kameraet og rommet blir lave
   if (hvem === '0' || hvem === 'f') return false; if (hvem === 'c' && nEt(S.kant[K(r, x, z)]) > 1) return false; var c0 = hvem === 'b' || hvem === 'c'; var a = idx(r === 'h' ? x : x - 1, r === 'h' ? z - 1 : z), b = idx(x, z), ia = a >= 0 && inne[a], ib = b >= 0 && inne[b], q = kameraMot(), c = r === 'h' ? q.z : q.x;
   if (!c0) { hvem = +hvem; if (ia !== hvem && ib !== hvem) return false; } if (Math.abs(c) < .18) return false; if (ia || ib) return c > 0 ? !!ia : !!ib; return c > 0 ? harGulv(a) : harGulv(b); }
+var byggLager = {}; // ferdige utgaver av husene, én for hver nøkkel, så det går fort å snu kameraet og gå inn og ut
+function tomBygg() { kast(bygg); Object.keys(byggLager).forEach(function (n) { byggLager[n].g.forEach(function (g) { bygg.add(g); }); kast(bygg); }); byggLager = {}; }
 function tegnBygg() {
-  kuttNokkel = finnKutt(); var hvem = kuttNokkel.split(':')[0]; kast(bygg); dorer = []; piper = []; husProp = []; for (var k = 0; k <= nKomp; k++) tegnKomp(k, hvem); }
+  var n = finnKutt(), hvem = n.split(':')[0], L = byggLager[n], gamle = dorer; kuttNokkel = n; while (bygg.children.length) bygg.remove(bygg.children[0]);
+  if (L) { L.g.forEach(function (g) { bygg.add(g); }); dorer = L.d; piper = L.p; husProp = L.h; } else { dorer = []; piper = []; husProp = []; for (var k = 0; k <= nKomp; k++) tegnKomp(k, hvem); byggLager[n] = { g: bygg.children.slice(), d: dorer, p: piper, h: husProp }; }
+  if (gamle !== dorer) dorer.forEach(function (d) { gamle.forEach(function (o) { if (o.midt[0] === d.midt[0] && o.midt[1] === d.midt[1]) d.aapen = o.aapen; }); }); }
 var piper = [], husProp = [];
 function tegnKomp(nr, hvem) {
   var bg = new T.Group(); bg.k = nr; bygg.add(bg); var s = new Samler(), sg = new Samler(), sv = new Samler(), gl = new Samler(), st = {};
@@ -152,7 +157,8 @@ function tak(cel, et) { var VT = VEGGH * (et || 1); // valmtak: høyden følger 
 function motorPlass(m) { var ut = harGulv(kantSider([m.r, m.x, m.z])[0]) ? 1 : -1; return m.r === 'h' ? { x: m.x + .5, z: m.z, v: ut > 0 ? Math.PI : 0 } : { x: m.x, z: m.z + .5, v: ut > 0 ? -Math.PI / 2 : Math.PI / 2 }; }
 function plasser(m, t) { var f = fot(t); m.position.set(t.x + f.b / 2, GY, t.z + f.d / 2); m.rotation.y = -t.r * Math.PI / 2; }
 function tegnTing() { while (tingG.children.length) tingG.remove(tingG.children[0]); S.ting.forEach(function (t) { if (!t.id) t.id = 1 + Math.floor(Math.random() * 1e9); }); S.ting.forEach(function (t) { var m = mobel(t.t); plasser(m, t); m.k = komp[idx(t.x, t.z)]; m.grunn = m.position.clone(); tingG.add(m); if (MOBEL[t.t].lys) { var g = new T.Sprite(glodMat); g.scale.set(2.2, 2.2, 1); g.position.set(m.position.x, GY + MOBEL[t.t].lys, m.position.z); g.k = m.k; g.grunn = g.position.clone(); tingG.add(g); } }); }
-function tegnDyr() { while (dyrG.children.length) dyrG.remove(dyrG.children[0]); S.dyr.forEach(function (d) { var m = DYR[d.t].lag(); d.vinkel = d.vinkel || 0; m.position.set(d.x, GY, d.z); dyrG.add(m); d.gang = d.gang || 0; }); }
+var dyrLager = {}; // dyrene brukes om igjen i stedet for å lages på nytt hver gang noe bygges
+function tegnDyr() { while (dyrG.children.length) { var g = dyrG.children[0]; dyrG.remove(g); dyrLager[g.slag].push(g); } S.dyr.forEach(function (d) { var l = dyrLager[d.t] || (dyrLager[d.t] = []), m = l.length ? l.shift() : DYR[d.t].lag(); m.slag = d.t; d.vinkel = d.vinkel || 0; m.position.set(d.x, GY, d.z); dyrG.add(m); d.gang = d.gang || 0; }); }
 var baatG = new T.Group(), propell = null; scene.add(baatG);
 function tegnBaat() { while (baatG.children.length) baatG.remove(baatG.children[0]); propell = null; var b = S.baat; if (!b) return; var st = b.type + b.b + 'x' + b.l; baatG.add(modell('b', st, function () { return SKROG[b.type].lag(b.b, b.l); }));
   b.deler.forEach(function (n) { if (!BAATDEL[n]) return; var m = modell('b', n + st, function () { return BAATDEL[n].lag(b.b, b.l); }); if (n === 'seil' && b.type === 'husbaat') m.position.y += 1.75; if (n === 'boye' && b.type === 'husbaat') m.position.y += .1; baatG.add(m); });
@@ -166,7 +172,7 @@ function globalt(m) { var b = S.baat, c = Math.cos(b.v), s = Math.sin(b.v); retu
 function motorVed(p) { // nærmeste ledige plass på båten eller på kanten av en plate
   var paa = harGulv(idx(Math.floor(p.x), Math.floor(p.z))), RV = paa ? 12 : 2, best = null, m = paa ? 13 : 1.7; if (S.baat && !S.iBaat && skrogAvst(p.x, p.z) < 1.3) { var q = lokal(p), s = ledigSted(S.baat, q.x, q.z); if (s) { var w = globalt(s); return { baat: s, x: w.x, z: w.z, v: S.baat.v, y: .06 }; } }
   for (var x = Math.floor(p.x) - RV; x <= Math.floor(p.x) + RV; x++) for (var z = Math.floor(p.z) - RV; z <= Math.floor(p.z) + RV; z++) ['h', 'v'].forEach(function (r) { var k = kantSider([r, x, z]); if (k[0] < 0 || k[1] < 0 || harGulv(k[0]) === harGulv(k[1]) || S.motor.some(function (o) { return o.r === r && o.x === x && o.z === z; })) return; var o = { r: r, x: x, z: z }, w = motorPlass(o), d = Math.sqrt((w.x - p.x) * (w.x - p.x) + (w.z - p.z) * (w.z - p.z)); if (d < m) { m = d; best = { plate: o, x: w.x, z: w.z, v: w.v, y: GY - .32 }; } }); return best; }
-function altNytt() { regnUt(); tegnBygg(); tegnTing(); tegnDyr(); tegnBaat(); }
+function altNytt() { regnUt(); tomBygg(); tegnBygg(); tegnTing(); tegnDyr(); tegnBaat(); }
 
 /* ---------- Gutten og småting ---------- */
 var gutt = lagGutt(); scene.add(gutt); gutt.y = 1; gutt.v = 0;
@@ -193,8 +199,8 @@ function oppdrag() {
 function visOppdrag() { var t = oppdrag(); if ($('oppdrag').textContent !== t) $('oppdrag').textContent = t; }
 
 /* ---------- Menyen. Bildene er små 3D-bilder av de ekte modellene ---------- */
-var ikonLager = {};
-function ikon(n, lag, vink) { if (ikonLager[n]) return ikonLager[n]; var s = new T.Scene(), o = lag(), b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() / 2, k = new T.PerspectiveCamera(24, 1, .1, 100), v = vink === undefined ? .6 : vink; s.environment = scene.environment; if (lett) s.add(new T.HemisphereLight('#ffffff', '#c9b89a', 1)); var l = new T.DirectionalLight('#fff3dc', lett ? 1.3 : 2.4); l.position.set(2, 5, 4); s.add(l, o); k.position.set(c.x + Math.sin(v) * r * 4.7, c.y + r * 2.1, c.z + Math.cos(v) * r * 4.7); k.lookAt(c);
+var ikonLager = {}, ikonKvote = 1e9, ikonMangler = false;
+function ikon(n, lag, vink) { if (ikonLager[n]) return ikonLager[n]; if (ikonKvote <= 0) { ikonMangler = true; return null; } ikonKvote--; var s = new T.Scene(), o = lag(), b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() / 2, k = new T.PerspectiveCamera(24, 1, .1, 100), v = vink === undefined ? .6 : vink; s.environment = scene.environment; if (lett) s.add(new T.HemisphereLight('#ffffff', '#c9b89a', 1)); var l = new T.DirectionalLight('#fff3dc', lett ? 1.3 : 2.4); l.position.set(2, 5, 4); s.add(l, o); k.position.set(c.x + Math.sin(v) * r * 4.7, c.y + r * 2.1, c.z + Math.cos(v) * r * 4.7); k.lookAt(c);
   var sk = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setPixelRatio(1); R.setSize(128, 128, false); R.setClearColor('#dfe8ea', 1); R.render(s, k); var q = document.createElement('canvas'); q.width = q.height = 128; q.getContext('2d').drawImage(R.domElement, 0, 0); R.setClearColor(HIMMEL, 1); R.shadowMap.enabled = sk; ikonLager[n] = q; return q; }
 function sm(fn, m) { return function () { var s = new Samler(); fn(s); return s.mesh(); }; }
 function veggIkon(f, t) { return sm(function (s) { s.d(boks(2, 1.7, .12, .02), f, [0, .85, 0], null, null, null, null, 'panel').d(boks(2.06, .12, .16, .02), '#fbf8ef', [0, .05, 0]).d(boks(.14, 1.75, .18, .02), '#fbf8ef', [-1, .87, 0]).d(boks(.14, 1.75, .18, .02), '#fbf8ef', [1, .87, 0]); }); }
@@ -365,13 +371,13 @@ $('handling').onclick = function () { if (S.iBaat) { var b = null, m = 4; for (v
 /* ---------- Kamera og tegning ---------- */
 var fok = new T.Vector3(S.x, 1, S.z), avst = S.av;
 /* Speilbildet i vannet: verden tegnes en gang til sett nedenfra, i lavere oppløsning */
-var spRT = null, spK = new T.PerspectiveCamera();
-function speil() { var u = vannMat.uniforms, B = S.baat; if (B) { u.bP.value.set(B.x, B.z, Math.sin(B.v), Math.cos(B.v)); u.bD.value.set(B.b / 2, B.l, /flaate|katamaran/.test(B.type) ? 1 : 0, B.type === 'speed' ? .22 : B.type === 'husbaat' ? .72 : .35); } else u.bD.value.x = 0; var paa = kval === 0; u.spPaa.value = paa ? 1 : 0; if (!paa) return; if (!spRT) { spRT = new T.WebGLRenderTarget(768, 512, { minFilter: T.LinearFilter, magFilter: T.LinearFilter }); spRT.texture.encoding = T.sRGBEncoding; u.sp.value = spRT.texture; }
+var spRT = null, spK = new T.PerspectiveCamera(), bildeNr = 0; spK.speil = true;
+function speil() { var u = vannMat.uniforms, B = S.baat; if (B) { u.bP.value.set(B.x, B.z, Math.sin(B.v), Math.cos(B.v)); u.bD.value.set(B.b / 2, B.l, /flaate|katamaran/.test(B.type) ? 1 : 0, B.type === 'speed' ? .22 : B.type === 'husbaat' ? .72 : .35); } else u.bD.value.x = 0; var paa = kval === 0; u.spPaa.value = paa ? 1 : 0; if (!paa || (spRT && bildeNr % 2)) return; velgDetalj(true); if (!spRT) { spRT = new T.WebGLRenderTarget(768, 512, { minFilter: T.LinearFilter, magFilter: T.LinearFilter }); spRT.texture.encoding = T.sRGBEncoding; u.sp.value = spRT.texture; }
   kam.updateMatrixWorld(); var q = new T.Vector3(0, 0, -1).applyQuaternion(kam.quaternion); spK.up.set(0, 1, 0); spK.position.set(kam.position.x, -kam.position.y, kam.position.z); spK.lookAt(kam.position.x + q.x, -kam.position.y - q.y, kam.position.z + q.z); spK.projectionMatrix.copy(kam.projectionMatrix); spK.updateMatrixWorld(); spK.matrixWorldInverse.copy(spK.matrixWorld).invert();
   u.spM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(spK.projectionMatrix).multiply(spK.matrixWorldInverse);
   var pl = new T.Plane(new T.Vector3(0, 1, 0), .02).applyMatrix4(spK.matrixWorldInverse), c = new T.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = spK.projectionMatrix.elements, w = new T.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(w)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w;
-  var tm = R.toneMapping, au = R.shadowMap.autoUpdate; var ex = R.toneMappingExposure; R.toneMapping = T.LinearToneMapping; R.shadowMap.autoUpdate = false; vannMesh.visible = false; NATUR.forEach(function (m) { if (m.lite) m.visible = false; }); R.setRenderTarget(spRT); R.clear(); R.render(scene, spK); R.setRenderTarget(null); vannMesh.visible = true; NATUR.forEach(function (m) { if (m.lite) m.visible = true; }); R.toneMapping = tm; R.toneMappingExposure = ex; R.shadowMap.autoUpdate = au; }
-function storrelse() { var w = innerWidth, h = innerHeight, d = Math.min(window.devicePixelRatio || 1, [2, 1.5, 1.1, .9][kval]); d = Math.min(d, Math.sqrt([4e6, 2.4e6, 1.3e6, .8e6][kval] / (w * h))); R.setPixelRatio(d); R.setSize(w, h, false); kam.aspect = w / h; kam.fov = w < h ? 46 : 34; kam.updateProjectionMatrix(); }
+  var tm = R.toneMapping, au = R.shadowMap.autoUpdate; var ex = R.toneMappingExposure; R.toneMapping = T.LinearToneMapping; R.shadowMap.autoUpdate = false; vannMesh.visible = false; NATUR.forEach(function (m) { if (m.lite) m.visible = false; }); R.setRenderTarget(spRT); R.clear(); R.render(scene, spK); R.setRenderTarget(null); vannMesh.visible = true; NATUR.forEach(function (m) { if (m.lite) m.visible = !m.borte; }); R.toneMapping = tm; R.toneMappingExposure = ex; R.shadowMap.autoUpdate = au; }
+function storrelse() { var w = innerWidth, h = innerHeight, d = Math.min(window.devicePixelRatio || 1, (touch ? [1.5, 1.25, 1, .85] : [2, 1.5, 1.1, .9])[kval]); d = Math.min(d, Math.sqrt([4e6, 2.4e6, 1.3e6, .8e6][kval] / (w * h))); if (R.getPixelRatio() !== d) R.setPixelRatio(d); if (R.domElement.width !== Math.floor(w * d) || R.domElement.height !== Math.floor(h * d)) R.setSize(w, h, false); kam.aspect = w / h; kam.fov = w < h ? 46 : 34; kam.updateProjectionMatrix(); }
 function animer(dt) {
   tid += dt; tidU.value = tid; var i = idx(Math.floor(S.x), Math.floor(S.z)), pg = !!kjor || (harGulv(i) && !S.iBaat), h = pg ? GY : hoyde(S.x, S.z), svom = !pg && !S.iBaat && h < -.95, b = S.baat, a = gutt.arm, be = gutt.bein, k = gutt.kropp, gaar = !S.iBaat && (Math.abs(S.x - gutt.fx) + Math.abs(S.z - gutt.fz) > dt * .4); gutt.fx = S.x; gutt.fz = S.z;
   if (b) { baatG.position.set(b.x, -.05 + Math.sin(tid * 1.6) * .035, b.z); baatG.rotation.set(Math.sin(tid * 1.3) * .02 - (S.iBaat ? baatFart * .006 : 0), b.v, Math.sin(tid * 1.1) * .035); if (propell) propell.forEach(function (p) { p.rotation.z += dt * (S.iBaat ? 3 + baatFart * 5 : .4); }); husProp.forEach(function (p) { p.rotation.z += dt * (kjor && p.parent.parent && p.parent.parent.k === kjor.k ? 4 + kjor.fart * 7 : .4); }); }
@@ -388,8 +394,10 @@ function animer(dt) {
   partG.forEach(function (m) { if (m.t <= 0) return; m.t -= dt; if (m.t <= 0) { m.visible = false; return; } m.position.x += m.fart[0] * dt; m.position.y += m.fart[1] * dt; m.position.z += m.fart[2] * dt; if (!m.royk) m.fart[1] -= 6 * dt; var o = m.t / m.t0; m.material.opacity = o * (m.royk ? .4 : .85); m.scale.setScalar((m.royk ? 1 + (1 - o) * 4 : 1.3 - o * .7) * .42); });
   var az = S.az, vi = S.vi, av = S.av; if (!igang) { fok.set(24, 4.2, 31); az = 1.05 + Math.sin(tid * .1) * .2; vi = .045; avst = 27; } else { var kk = Math.min(1, dt * 6), hy = S.iBaat ? .8 : Math.max(-.2, h) + .7; if (Math.abs(fok.x - S.x) + Math.abs(fok.z - S.z) > 14) fok.set(S.x, hy, S.z); fok.x += (S.x - fok.x) * kk; fok.y += (hy - fok.y) * kk; fok.z += (S.z - fok.z) * kk; avst += (av - avst) * Math.min(1, dt * 7); }
   kam.position.set(fok.x + Math.sin(az) * Math.cos(vi) * avst, fok.y + Math.sin(vi) * avst, fok.z + Math.cos(az) * Math.cos(vi) * avst); var bak = hoyde(kam.position.x, kam.position.z); if (kam.position.y < bak + .8) kam.position.y = bak + .8; kam.lookAt(fok.x, fok.y - (igang ? avst * .035 : 0), fok.z); 
-  var sb = klem(avst * .82, 11, 33); skyggeOmr(sb); var tx = skyggeB * 2 / 2048 * 8; sol.target.position.set(Math.round(fok.x / tx) * tx, 0, Math.round(fok.z / tx) * tx); sol.position.copy(SOLR).multiplyScalar(55).add(sol.target.position); himmelkule.position.set(kam.position.x, 0, kam.position.z); speil(); R.render(scene, kam);
+  var sb = klem(avst * .82, 11, 33); skyggeOmr(sb); var tx = skyggeB * 2 / 2048 * 8; sol.target.position.set(Math.round(fok.x / tx) * tx, 0, Math.round(fok.z / tx) * tx); sol.position.copy(SOLR).multiplyScalar(55).add(sol.target.position); himmelkule.position.set(kam.position.x, 0, kam.position.z); tegnAlt();
 }
+/* Speilbildet og skyggene er like tunge som selve bildet, så de tegnes annenhver gang */
+function tegnAlt() { bildeNr++; speil(); velgDetalj(false); if (bildeNr % 2 || kval === 0 && !spRT) R.shadowMap.needsUpdate = true; R.render(scene, kam); }
 
 /* ---------- Fingre, mus og tastatur ---------- */
 var fing = {}, antF = 0, en = null, to = null;
@@ -421,6 +429,31 @@ function lydTekst() { $('v-lyd').textContent = 'LYD: ' + (S.lyd ? 'PÅ' : 'AV');
 $('v-ny').onclick = function () { if (this.textContent === 'START PÅ NYTT') { this.textContent = 'SIKKER? ALT BLIR BORTE'; return; } var l = S.lyd; kjor = null; S = nyTilstand(); S.lyd = l; historie = []; vei = null; varVann = false; fane = 'gaa'; valgt = null; altNytt(); tegnMeny(); lagre(); visOppdrag(); $('valg').className = 'hidden'; };
 if (/(^|\.)ludvigr/.test(location.hostname)) $('hjem').classList.remove('hidden');
 addEventListener('resize', function () { storrelse(); plasserKnapper(); }); storrelse(); altNytt();
-var sist = 0, maalt = 0, maaltT = 0;
-function runde(t) { requestAnimationFrame(runde); var dt = Math.min(.05, (t - sist) / 1000 || 0); if (igang && t - sist < 400) { maalt++; maaltT += t - sist; if (maaltT > 4000) { if (maalt / maaltT * 1000 < 27 && kval < 3) { kval++; if (kval === 2) NATUR.forEach(function (m) { if (m.navn === 'gress1') m.visible = false; }); if (kval === 3 && R.shadowMap.enabled) { R.shadowMap.enabled = false; sol.castShadow = false; scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); }); } storrelse(); } maalt = maaltT = 0; } } sist = t; if (igang) oppdater(dt); animer(dt); }
+
+/* ---------- Kvalitet: spillet måler farten og senker kvaliteten til det går jevnt ---------- */
+function brukKval() { NATUR.forEach(function (m) { if (m.navn === 'gress1') { m.borte = kval > 1; m.visible = !m.borte; } }); if (kval === 3 && R.shadowMap.enabled) { R.shadowMap.enabled = false; sol.castShadow = false; scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); }); } storrelse(); }
+var sist = 0, maalt = 0, maaltT = -1000, klar = false, laast = lett, fart0 = 0;
+function settKval(k) { kval = k; brukKval(); maalt = 0; maaltT = -500; try { localStorage.setItem('byggespillkloss_kval', JSON.stringify({ k: k, t: Date.now() })); } catch (e) {} }
+function maalFart(ms) { if (laast || ms > 400) return; maaltT += ms; if (maaltT <= 0) return; maalt++; if (maaltT < 2000) return; var f = maalt / maaltT * 1000, tak30 = f > 28 && f < 31.5; maalt = maaltT = 0;
+  if (kval === 2 && tak30 && fart0 > 28 && fart0 < 31.5) { laast = true; return settKval(1); } // strømsparing holder iPaden på 30 bilder i sekundet uansett, så lavere kvalitet hjelper ikke
+  if (f < (kval === 2 ? 27 : 48) && kval < 3) { if (!fart0) fart0 = f; settKval(kval + 1); } }
+
+/* ---------- Klargjøring: alt som ellers ville hakket første gang det vises, gjøres ferdig før START ----------
+   Bildene pakkes ut og sendes til grafikkbrikken, menybildene tegnes, og alle materialer og modeller vises én gang bak et skjult lerret. */
+function klargjor(frem, ferdig) {
+  var jobber = [], n = 0, tot; cv.style.visibility = 'hidden';
+  Object.keys(TEX).forEach(function (k) { jobber.push(function () { R.initTexture(TEX[k]); }); });
+  FANER.forEach(function (f) { jobber.push(function () { var g = fane; fane = f[0]; ikonKvote = 1; ikonMangler = false; try { faneIkon(f[0]); valgene(); } finally { fane = g; ikonKvote = 1e9; } return ikonMangler; }); });
+  jobber.push(proveVisning); tot = jobber.length;
+  (function neste() { var t = Date.now(); do { if (!jobber[0]()) { jobber.shift(); n++; } } while (jobber.length && Date.now() - t < 30); frem(n / tot); if (jobber.length) return setTimeout(neste, 0); cv.style.visibility = ''; klar = true; ferdig(); })();
+}
+function proveVisning() { storrelse(); var G = new T.Group(), skjult = [], x = 0; function vis(o) { o.position.x += (x++ % 12) - 6; o.position.z += Math.floor(x / 12); G.add(o); }
+  'tre treD gulv panel murstein stoff stoffD maling plast plastD blank metall gull skjermlys glod glass skjerm'.split(' ').forEach(function (m) { vis(new Samler().d(boks(.5, .5, .5), '#ffffff', [0, 0, 0], null, null, null, null, m).mesh()); }); ['tak', 'lysglass', 'netting'].forEach(function (m) { var q = new T.Mesh(boks(.5, .5, .5), mat(m)); q.castShadow = q.receiveShadow = true; vis(q); });
+  Object.keys(MOBEL).forEach(function (k) { vis(mobel(k)); }); Object.keys(DYR).forEach(function (k) { var d = DYR[k].lag(); d.slag = k; (dyrLager[k] = dyrLager[k] || []).push(d); vis(d); }); Object.keys(SKROG).forEach(function (k) { vis(SKROG[k].lag()); }); Object.keys(BAATDEL).forEach(function (k) { vis(BAATDEL[k].lag()); }); vis(lagMotor()); vis(new T.Sprite(glodMat)); [matOk, matNei].forEach(function (m) { vis(new T.Mesh(boks(.5, .5, .5), m)); });
+  G.position.set(30, 2, 32); scene.add(G); igang = true; animer(0); igang = false; scene.traverse(function (o) { if (o === G || o.frustumCulled || !o.visible) skjult.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; if (o !== sol) o.visible = true; });
+  NATUR.forEach(function (m) { if (m.full) m.geometry = m.full; }); R.shadowMap.needsUpdate = true; R.render(scene, kam); bildeNr = 1; tegnAlt(); tegnAlt(); // først i full utgave, så i lett
+  skjult.forEach(function (q) { q[0].frustumCulled = q[1]; q[0].visible = q[2]; }); while (G.children.length) G.remove(G.children[0]); scene.remove(G); bildeNr = 0; }
+
+function runde(t) { requestAnimationFrame(runde); if (!klar) return; var ms = t - sist, dt = Math.min(.05, ms / 1000 || 0); sist = t; if (igang) { maalFart(ms); oppdater(dt); } animer(dt); }
+R.shadowMap.autoUpdate = false; if (kval) brukKval();
 requestAnimationFrame(runde);
