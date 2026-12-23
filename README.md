@@ -13,6 +13,8 @@ Ingen byggesteg, men spillet må kjøres fra en server (`python3 -m http.server`
 * Vegger kan stå oppå hverandre: etasjene over den første ligger i `S.kant[..].o`, høyst `MAKSET`. Taket kommer når alle ytterveggene er like høye.
 * Hver hund kan ha sitt eget hundebur (`d.bur` peker på `t.id`). Den går dit for å sove.
 * Mot hakking: `klargjor` laster opp alle bilder, tegner menybildene og viser alle modeller én gang før START. Nye ting i `MOBEL`, `DYR`, `SKROG` og `BAATDEL` kommer med av seg selv, nye materialer må legges til i `proveVisning`. Planter langt unna bruker en lett utgave (`lettGeo`, `velgDetalj`), speilbildet og skyggene tegnes annenhver gang (`tegnAlt`), og ferdige hus huskes i `byggLager`. Kvaliteten huskes en uke (`byggespillkloss_kval`).
+* Verden er 240 × 192 ruter. z starter på `-OZ`, så gamle lagringer passer fortsatt. Øyene ligger i `OYER` og telles når man finner dem (`S.funnet`). Skog langt unna er bilder av trær (`ROM`).
+* Motorstørrelsene ligger i `MOTORER` (`m.s` er nummeret, uten `s` er den vanlig). `motorGruppe` tegner mange motorer på én gang. Fart og sving for båten ligger i `toppfart` og `baatSteg`.
 * Spillet lagres på enheten i localStorage (`byggespillkloss_v2`).
 * Koden må virke på iOS 12. Ikke bruk `?.`, `??`, CSS `inset`, `gap` i flex eller PointerEvent. Spillet senker kvaliteten selv i tre trinn (`kval`) hvis det går tregt, og `?lett` starter i lett modus.
 
